@@ -1,0 +1,14 @@
+namespace backend.Models
+{
+    public class RouteStop
+    {
+        public int Id { get; set; }
+        public int RouteId { get; set; }
+        public int StopId { get; set; }
+        public int StopOrder { get; set; }
+
+        // Navigation properties
+        public Route Route { get; set; } = null!;
+        public Stop Stop { get; set; } = null!;
+    }
+}
