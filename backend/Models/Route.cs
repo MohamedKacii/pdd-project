@@ -11,7 +11,6 @@ namespace backend.Models
         // Navigation properties
         public ICollection<RouteStop> RouteStops { get; set; } = new List<RouteStop>();
         public ICollection<Schedule> Schedules { get; set; } = new List<Schedule>();
-        public ICollection<BusAssignment> BusAssignments { get; set; } = new List<BusAssignment>();
-        public ICollection<StudentSubscription> StudentSubscriptions { get; set; } = new List<StudentSubscription>();
+        public ICollection<Affectation> Affectations { get; set; } = new List<Affectation>();
     }
 }

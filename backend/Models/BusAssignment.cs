@@ -14,3 +14,7 @@ namespace backend.Models
         public Route Route { get; set; } = null!;
     }
 }
+
+
+
+//affictatio n 

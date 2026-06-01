@@ -41,7 +41,7 @@ namespace backend.Controllers
         [HttpGet("{id}/assignment")]
         public async Task<IActionResult> GetCurrentAssignment(int id)
         {
-            var a = await _service.GetCurrentAssignmentAsync(id);
+            var a = await _service.GetCurrentAffectationAsync(id);
             return a == null ? Ok(new { message = "Aucune affectation active." }) : Ok(a);
         }
     }

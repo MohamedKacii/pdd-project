@@ -76,6 +76,17 @@ export const busAssignmentsApi = {
   getByBus: (busId) => api.get(`/bus-assignments/bus/${busId}/history`),
 };
 
+export const affectationsApi = {
+  getActive: () => api.get('/affectations'),
+  getHistory: () => api.get('/affectations/history'),
+  getById: (id) => api.get(`/affectations/${id}`),
+  create: (data) => api.post('/affectations', data),
+  update: (id, data) => api.put(`/affectations/${id}`, data),
+  archive: (id, reason) => api.patch(`/affectations/${id}/archive`, { reason }),
+  delete: (id) => api.del(`/affectations/${id}`),
+  getByRoute: (routeId) => api.get(`/affectations/by-route/${routeId}`),
+};
+
 export const subscriptionsApi = {
   getAll: () => api.get('/student-subscriptions'),
   getById: (id) => api.get(`/student-subscriptions/${id}`),
@@ -85,6 +96,8 @@ export const subscriptionsApi = {
   getByStudent: (studentId) => api.get(`/student-subscriptions/student/${studentId}/history`),
   activate: (id) => api.patch(`/student-subscriptions/${id}/activate`),
   deactivate: (id) => api.patch(`/student-subscriptions/${id}/deactivate`),
+  approve: (id) => api.patch(`/student-subscriptions/${id}/approve`),
+  reject: (id) => api.patch(`/student-subscriptions/${id}/reject`),
 };
 
 export const tripsApi = {

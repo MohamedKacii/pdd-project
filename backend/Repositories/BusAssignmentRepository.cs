@@ -4,72 +4,48 @@ using backend.Models;
 
 namespace backend.Repositories
 {
+    // Kept for backward compatibility — new code should use IAffectationRepository
     public interface IBusAssignmentRepository
     {
-        Task<List<BusAssignment>> GetAllAsync();
-        Task<BusAssignment?> GetByIdAsync(int id);
-        Task<BusAssignment> CreateAsync(BusAssignment assignment);
-        Task<BusAssignment> UpdateAsync(BusAssignment assignment);
+        Task<List<Affectation>> GetAllAsync();
+        Task<Affectation?> GetByIdAsync(int id);
+        Task<Affectation> CreateAsync(Affectation assignment);
+        Task<Affectation> UpdateAsync(Affectation assignment);
         Task<bool> DeleteAsync(int id);
-        Task<List<BusAssignment>> GetByBusIdAsync(int busId);
+        Task<List<Affectation>> GetByBusIdAsync(int busId);
     }
 
     public class BusAssignmentRepository : IBusAssignmentRepository
     {
         private readonly AppDbContext _context;
+        public BusAssignmentRepository(AppDbContext context) { _context = context; }
 
-        public BusAssignmentRepository(AppDbContext context)
-        {
-            _context = context;
-        }
+        public async Task<List<Affectation>> GetAllAsync() =>
+            await _context.Affectations.Include(a => a.Bus).Include(a => a.Route)
+                .Include(a => a.Driver).ThenInclude(d => d.User).Include(a => a.Schedule)
+                .OrderByDescending(a => a.StartDate).ToListAsync();
 
-        public async Task<List<BusAssignment>> GetAllAsync()
-        {
-            return await _context.BusAssignments
-                .Include(ba => ba.Bus)
-                .Include(ba => ba.Route)
-                .OrderByDescending(ba => ba.StartDate)
-                .ToListAsync();
-        }
+        public async Task<Affectation?> GetByIdAsync(int id) =>
+            await _context.Affectations.Include(a => a.Bus).Include(a => a.Route)
+                .Include(a => a.Driver).ThenInclude(d => d.User).Include(a => a.Schedule)
+                .FirstOrDefaultAsync(a => a.Id == id);
 
-        public async Task<BusAssignment?> GetByIdAsync(int id)
-        {
-            return await _context.BusAssignments
-                .Include(ba => ba.Bus)
-                .Include(ba => ba.Route)
-                .FirstOrDefaultAsync(ba => ba.Id == id);
-        }
+        public async Task<Affectation> CreateAsync(Affectation assignment)
+        { _context.Affectations.Add(assignment); await _context.SaveChangesAsync(); return assignment; }
 
-        public async Task<BusAssignment> CreateAsync(BusAssignment assignment)
-        {
-            _context.BusAssignments.Add(assignment);
-            await _context.SaveChangesAsync();
-            return assignment;
-        }
-
-        public async Task<BusAssignment> UpdateAsync(BusAssignment assignment)
-        {
-            _context.BusAssignments.Update(assignment);
-            await _context.SaveChangesAsync();
-            return assignment;
-        }
+        public async Task<Affectation> UpdateAsync(Affectation assignment)
+        { _context.Affectations.Update(assignment); await _context.SaveChangesAsync(); return assignment; }
 
         public async Task<bool> DeleteAsync(int id)
         {
-            var assignment = await _context.BusAssignments.FindAsync(id);
-            if (assignment == null) return false;
-            _context.BusAssignments.Remove(assignment);
-            await _context.SaveChangesAsync();
-            return true;
+            var a = await _context.Affectations.FindAsync(id);
+            if (a == null) return false;
+            _context.Affectations.Remove(a); await _context.SaveChangesAsync(); return true;
         }
 
-        public async Task<List<BusAssignment>> GetByBusIdAsync(int busId)
-        {
-            return await _context.BusAssignments
-                .Include(ba => ba.Route)
-                .Where(ba => ba.BusId == busId)
-                .OrderByDescending(ba => ba.StartDate)
-                .ToListAsync();
-        }
+        public async Task<List<Affectation>> GetByBusIdAsync(int busId) =>
+            await _context.Affectations.Include(a => a.Route)
+                .Where(a => a.BusId == busId)
+                .OrderByDescending(a => a.StartDate).ToListAsync();
     }
 }

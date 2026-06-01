@@ -10,6 +10,6 @@ namespace backend.Models
 
         // Navigation properties
         public Route Route { get; set; } = null!;
-        public ICollection<Trip> Trips { get; set; } = new List<Trip>();
+        public ICollection<Affectation> Affectations { get; set; } = new List<Affectation>();
     }
 }

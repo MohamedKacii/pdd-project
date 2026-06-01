@@ -29,7 +29,7 @@ namespace backend.Repositories
         {
             return await _context.Routes
                 .Include(r => r.RouteStops)
-                .Include(r => r.StudentSubscriptions)
+                .Include(r => r.Affectations)
                 .OrderBy(r => r.Id)
                 .ToListAsync();
         }
@@ -38,7 +38,7 @@ namespace backend.Repositories
         {
             return await _context.Routes
                 .Include(r => r.RouteStops)
-                .Include(r => r.StudentSubscriptions)
+                .Include(r => r.Affectations)
                 .FirstOrDefaultAsync(r => r.Id == id);
         }
 
@@ -51,7 +51,7 @@ namespace backend.Repositories
 
         public async Task<Route> UpdateAsync(Route route)
         {
-            _context.Routes.Update(route);
+            // The route is already tracked by EF Core. Just save changes.
             await _context.SaveChangesAsync();
             return route;
         }
@@ -60,9 +60,17 @@ namespace backend.Repositories
         {
             var route = await _context.Routes.FindAsync(id);
             if (route == null) return false;
-            _context.Routes.Remove(route);
-            await _context.SaveChangesAsync();
-            return true;
+            
+            try
+            {
+                _context.Routes.Remove(route);
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException)
+            {
+                throw new InvalidOperationException("Impossible de supprimer cette ligne car elle est affectée à des bus ou a des abonnements actifs.");
+            }
         }
 
         public async Task<List<RouteStop>> GetStopsAsync(int routeId)
@@ -78,7 +86,8 @@ namespace backend.Repositories
         {
             return await _context.StudentSubscriptions
                 .Include(ss => ss.Student).ThenInclude(s => s.User)
-                .Where(ss => ss.RouteId == routeId && ss.IsActive)
+                .Include(ss => ss.Affectation).ThenInclude(a => a.Route)
+                .Where(ss => ss.Affectation.RouteId == routeId && ss.IsActive)
                 .ToListAsync();
         }
     }

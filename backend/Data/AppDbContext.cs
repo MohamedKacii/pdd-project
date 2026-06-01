@@ -16,10 +16,11 @@ namespace backend.Data
         public DbSet<RouteStop> RouteStops => Set<RouteStop>();
         public DbSet<Schedule> Schedules => Set<Schedule>();
         public DbSet<Bus> Buses => Set<Bus>();
-        public DbSet<BusAssignment> BusAssignments => Set<BusAssignment>();
+        public DbSet<Affectation> Affectations => Set<Affectation>();
         public DbSet<StudentSubscription> StudentSubscriptions => Set<StudentSubscription>();
         public DbSet<Trip> Trips => Set<Trip>();
         public DbSet<Incident> Incidents => Set<Incident>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -99,6 +100,8 @@ namespace backend.Data
                 entity.Property(e => e.Id).HasColumnName("id");
                 entity.Property(e => e.Name).HasColumnName("name").IsRequired().HasMaxLength(200);
                 entity.Property(e => e.Location).HasColumnName("location").IsRequired().HasMaxLength(300);
+                entity.Property(e => e.Latitude).HasColumnName("latitude");
+                entity.Property(e => e.Longitude).HasColumnName("longitude");
             });
 
             // ── RouteStops ─────────────────────────────────────────
@@ -157,31 +160,44 @@ namespace backend.Data
                 entity.HasIndex(e => e.LicensePlate).IsUnique();
             });
 
-            // ── BusAssignments ─────────────────────────────────────
-            modelBuilder.Entity<BusAssignment>(entity =>
+            // ── Affectations ───────────────────────────────────────
+            modelBuilder.Entity<Affectation>(entity =>
             {
-                entity.ToTable("bus_assignments");
+                entity.ToTable("affectations");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).HasColumnName("id");
                 entity.Property(e => e.BusId).HasColumnName("bus_id");
+                entity.Property(e => e.DriverId).HasColumnName("driver_id");
                 entity.Property(e => e.RouteId).HasColumnName("route_id");
+                entity.Property(e => e.ScheduleId).HasColumnName("schedule_id");
                 entity.Property(e => e.StartDate).HasColumnName("start_date").IsRequired();
-                entity.Property(e => e.EndDate).HasColumnName("end_date").IsRequired();
-                entity.Property(e => e.Status).HasColumnName("status")
-                    .HasConversion<string>()
-                    .IsRequired();
+                entity.Property(e => e.EndDate).HasColumnName("end_date");
+                entity.Property(e => e.IsArchived).HasColumnName("is_archived").IsRequired().HasDefaultValue(false);
+                entity.Property(e => e.ArchivedAt).HasColumnName("archived_at");
+                entity.Property(e => e.ArchiveReason).HasColumnName("archive_reason").HasMaxLength(500);
 
                 entity.HasOne(e => e.Bus)
-                    .WithMany(b => b.BusAssignments)
+                    .WithMany(b => b.Affectations)
                     .HasForeignKey(e => e.BusId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.Driver)
+                    .WithMany(d => d.Affectations)
+                    .HasForeignKey(e => e.DriverId)
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(e => e.Route)
-                    .WithMany(r => r.BusAssignments)
+                    .WithMany(r => r.Affectations)
                     .HasForeignKey(e => e.RouteId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasIndex(e => new { e.BusId, e.StartDate });
+                entity.HasOne(e => e.Schedule)
+                    .WithMany(s => s.Affectations)
+                    .HasForeignKey(e => e.ScheduleId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(e => e.IsArchived);
+                entity.HasIndex(e => new { e.RouteId, e.IsArchived });
             });
 
             // ── StudentSubscriptions ───────────────────────────────
@@ -191,20 +207,21 @@ namespace backend.Data
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).HasColumnName("id");
                 entity.Property(e => e.StudentId).HasColumnName("student_id");
-                entity.Property(e => e.RouteId).HasColumnName("route_id");
+                entity.Property(e => e.AffectationId).HasColumnName("affectation_id");
                 entity.Property(e => e.StartDate).HasColumnName("start_date").IsRequired();
                 entity.Property(e => e.EndDate).HasColumnName("end_date").IsRequired();
                 entity.Property(e => e.IsActive).HasColumnName("is_active").IsRequired();
+                entity.Property(e => e.Status).HasColumnName("status").IsRequired().HasMaxLength(20).HasDefaultValue("PENDING");
 
                 entity.HasOne(e => e.Student)
                     .WithMany(s => s.Subscriptions)
                     .HasForeignKey(e => e.StudentId)
                     .OnDelete(DeleteBehavior.Cascade);
 
-                entity.HasOne(e => e.Route)
-                    .WithMany(r => r.StudentSubscriptions)
-                    .HasForeignKey(e => e.RouteId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.Affectation)
+                    .WithMany(a => a.Subscriptions)
+                    .HasForeignKey(e => e.AffectationId)
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasIndex(e => new { e.StudentId, e.IsActive });
             });
@@ -215,31 +232,18 @@ namespace backend.Data
                 entity.ToTable("trips");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).HasColumnName("id");
-                entity.Property(e => e.ScheduleId).HasColumnName("schedule_id");
-                entity.Property(e => e.BusId).HasColumnName("bus_id");
-                entity.Property(e => e.DriverId).HasColumnName("driver_id");
+                entity.Property(e => e.AffectationId).HasColumnName("affectation_id");
                 entity.Property(e => e.TripDate).HasColumnName("trip_date").IsRequired();
                 entity.Property(e => e.ActualDeparture).HasColumnName("actual_departure");
                 entity.Property(e => e.ActualArrival).HasColumnName("actual_arrival");
                 entity.Property(e => e.OccupancyCount).HasColumnName("occupancy_count").IsRequired();
 
-                entity.HasOne(e => e.Schedule)
-                    .WithMany(s => s.Trips)
-                    .HasForeignKey(e => e.ScheduleId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.Affectation)
+                    .WithMany(a => a.Trips)
+                    .HasForeignKey(e => e.AffectationId)
+                    .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasOne(e => e.Bus)
-                    .WithMany(b => b.Trips)
-                    .HasForeignKey(e => e.BusId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(e => e.Driver)
-                    .WithMany(d => d.Trips)
-                    .HasForeignKey(e => e.DriverId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasIndex(e => new { e.DriverId, e.TripDate });
-                entity.HasIndex(e => new { e.BusId, e.TripDate });
+                entity.HasIndex(e => new { e.AffectationId, e.TripDate });
             });
 
             // ── Incidents ──────────────────────────────────────────
@@ -248,7 +252,7 @@ namespace backend.Data
                 entity.ToTable("incidents");
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).HasColumnName("id");
-                entity.Property(e => e.TripId).HasColumnName("trip_id");
+                entity.Property(e => e.TripId).HasColumnName("trip_id").IsRequired(false);
                 entity.Property(e => e.ReportedBy).HasColumnName("reported_by");
                 entity.Property(e => e.Category).HasColumnName("category").IsRequired().HasMaxLength(100);
                 entity.Property(e => e.Description).HasColumnName("description").IsRequired().HasMaxLength(1000);
@@ -259,7 +263,8 @@ namespace backend.Data
                 entity.HasOne(e => e.Trip)
                     .WithMany(t => t.Incidents)
                     .HasForeignKey(e => e.TripId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .IsRequired(false)
+                    .OnDelete(DeleteBehavior.SetNull);
 
                 entity.HasOne(e => e.Reporter)
                     .WithMany(u => u.ReportedIncidents)
@@ -268,6 +273,24 @@ namespace backend.Data
 
                 entity.HasIndex(e => e.TripId);
                 entity.HasIndex(e => e.Status);
+            });
+
+            // ── Notifications ─────────────────────────────────────
+            modelBuilder.Entity<Notification>(entity =>
+            {
+                entity.ToTable("notifications");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).HasColumnName("id");
+                entity.Property(e => e.Type).HasColumnName("type")
+                    .HasConversion<string>()
+                    .IsRequired();
+                entity.Property(e => e.Title).HasColumnName("title").IsRequired().HasMaxLength(300);
+                entity.Property(e => e.Description).HasColumnName("description").IsRequired().HasMaxLength(1000);
+                entity.Property(e => e.IsRead).HasColumnName("is_read").IsRequired();
+                entity.Property(e => e.CreatedAt).HasColumnName("created_at").IsRequired();
+
+                entity.HasIndex(e => e.IsRead);
+                entity.HasIndex(e => e.CreatedAt);
             });
         }
     }

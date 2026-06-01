@@ -66,16 +66,24 @@ namespace backend.Services
             var subs = await _repo.GetActiveSubscriptionsAsync(routeId);
             return subs.Select(ss => new StudentSubscriptionResponse
             {
-                Id = ss.Id, StudentId = ss.StudentId,
+                Id = ss.Id,
+                StudentId = ss.StudentId,
                 StudentName = $"{ss.Student?.User?.FirstName} {ss.Student?.User?.LastName}",
-                RouteId = ss.RouteId, RouteName = "", StartDate = ss.StartDate, EndDate = ss.EndDate, IsActive = ss.IsActive
+                AffectationId = ss.AffectationId,
+                RouteId = ss.Affectation?.RouteId ?? 0,
+                RouteName = ss.Affectation?.Route?.Name ?? "",
+                StartDate = ss.StartDate,
+                EndDate = ss.EndDate,
+                IsActive = ss.IsActive
             }).ToList();
         }
 
         private static RouteResponse MapToResponse(Route r) => new()
         {
             Id = r.Id, Code = r.Code, Name = r.Name, DeparturePoint = r.DeparturePoint, ArrivalPoint = r.ArrivalPoint,
-            StopCount = r.RouteStops?.Count ?? 0, ActiveSubscriptionCount = r.StudentSubscriptions?.Count(s => s.IsActive) ?? 0
+            StopCount = r.RouteStops?.Count ?? 0,
+            ActiveSubscriptionCount = r.Affectations?.Sum(a => a.Subscriptions?.Count(s => s.IsActive) ?? 0) ?? 0,
+            RouteStops = r.RouteStops?.OrderBy(rs => rs.StopOrder).Select(rs => new RouteStopInfo { StopId = rs.StopId, StopOrder = rs.StopOrder }).ToList() ?? new()
         };
     }
 }

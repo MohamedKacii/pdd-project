@@ -13,6 +13,7 @@ namespace backend.Models
         HORS_SERVICE
     }
 
+    // Kept for backward compatibility (existing DB rows)
     public enum BusAssignmentStatus
     {
         ACTIVE,

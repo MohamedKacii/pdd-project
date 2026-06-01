@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using backend.Data;
 using backend.Models;
 using backend.DTOs;
 using backend.Repositories;
@@ -14,40 +16,54 @@ namespace backend.Services
         Task<List<StudentSubscriptionResponse>> GetByStudentIdAsync(int studentId);
         Task<StudentSubscriptionResponse?> ActivateAsync(int id);
         Task<StudentSubscriptionResponse?> DeactivateAsync(int id);
+        Task<StudentSubscriptionResponse?> ApproveAsync(int id);
+        Task<StudentSubscriptionResponse?> RejectAsync(int id);
     }
 
     public class StudentSubscriptionService : IStudentSubscriptionService
     {
         private readonly IStudentSubscriptionRepository _repo;
-
-        public StudentSubscriptionService(IStudentSubscriptionRepository repo) { _repo = repo; }
-
-        public async Task<List<StudentSubscriptionResponse>> GetAllAsync()
+        private readonly AppDbContext _context;
+        public StudentSubscriptionService(IStudentSubscriptionRepository repo, AppDbContext context)
         {
-            var subs = await _repo.GetAllAsync();
-            DeactivateExpired(subs);
-            return subs.Select(MapToResponse).ToList();
+            _repo = repo;
+            _context = context;
         }
+
+        public async Task<List<StudentSubscriptionResponse>> GetAllAsync() =>
+            (await _repo.GetAllAsync()).Select(MapToResponse).ToList();
 
         public async Task<StudentSubscriptionResponse?> GetByIdAsync(int id)
         {
             var s = await _repo.GetByIdAsync(id);
-            if (s == null) return null;
-            await CheckAndDeactivateExpired(s);
-            return MapToResponse(s);
+            return s == null ? null : MapToResponse(s);
         }
 
         public async Task<StudentSubscriptionResponse> CreateAsync(CreateStudentSubscriptionRequest req)
         {
-            // Business rule: only one active subscription per student
-            var active = await _repo.GetActiveByStudentIdAsync(req.StudentId);
-            if (active != null)
-                throw new InvalidOperationException("L'étudiant possède déjà un abonnement actif. Désactivez-le d'abord.");
+            // Resolve affectation: prefer AffectationId; fall back to RouteId auto-resolve
+            int affectationId = req.AffectationId;
+            if (affectationId == 0 && req.RouteId != 0)
+            {
+                var affectation = await _context.Affectations
+                    .Where(a => a.RouteId == req.RouteId && !a.IsArchived)
+                    .OrderByDescending(a => a.StartDate)
+                    .FirstOrDefaultAsync();
+                if (affectation == null)
+                    throw new InvalidOperationException("Aucune affectation active n'existe pour cette ligne. Contactez l'administration.");
+                affectationId = affectation.Id;
+            }
+            if (affectationId == 0)
+                throw new InvalidOperationException("Ligne ou affectation invalide.");
 
             var sub = new StudentSubscription
             {
-                StudentId = req.StudentId, RouteId = req.RouteId,
-                StartDate = req.StartDate, EndDate = req.EndDate, IsActive = true
+                StudentId = req.StudentId,
+                AffectationId = affectationId,
+                StartDate = req.StartDate,
+                EndDate = req.EndDate,
+                IsActive = false,
+                Status = "PENDING"
             };
             await _repo.CreateAsync(sub);
             var created = await _repo.GetByIdAsync(sub.Id);
@@ -58,8 +74,10 @@ namespace backend.Services
         {
             var s = await _repo.GetByIdAsync(id);
             if (s == null) return null;
-            s.StudentId = req.StudentId; s.RouteId = req.RouteId;
-            s.StartDate = req.StartDate; s.EndDate = req.EndDate;
+            s.StudentId = req.StudentId;
+            s.AffectationId = req.AffectationId;
+            s.StartDate = req.StartDate;
+            s.EndDate = req.EndDate;
             await _repo.UpdateAsync(s);
             return MapToResponse(s);
         }
@@ -69,51 +87,70 @@ namespace backend.Services
         public async Task<List<StudentSubscriptionResponse>> GetByStudentIdAsync(int studentId) =>
             (await _repo.GetByStudentIdAsync(studentId)).Select(MapToResponse).ToList();
 
-        public async Task<StudentSubscriptionResponse?> ActivateAsync(int id)
+        // Admin: approve → ACTIVE
+        public async Task<StudentSubscriptionResponse?> ApproveAsync(int id)
         {
             var s = await _repo.GetByIdAsync(id);
             if (s == null) return null;
-
-            // Business rule: only one active at a time
-            var active = await _repo.GetActiveByStudentIdAsync(s.StudentId);
-            if (active != null && active.Id != id)
-                throw new InvalidOperationException("L'étudiant possède déjà un abonnement actif.");
-
             s.IsActive = true;
+            s.Status = "ACTIVE";
             await _repo.UpdateAsync(s);
             return MapToResponse(s);
         }
 
+        // Admin: reject → REJECTED
+        public async Task<StudentSubscriptionResponse?> RejectAsync(int id)
+        {
+            var s = await _repo.GetByIdAsync(id);
+            if (s == null) return null;
+            s.IsActive = false;
+            s.Status = "REJECTED";
+            await _repo.UpdateAsync(s);
+            return MapToResponse(s);
+        }
+
+        // Admin: manually activate (legacy)
+        public async Task<StudentSubscriptionResponse?> ActivateAsync(int id)
+        {
+            var s = await _repo.GetByIdAsync(id);
+            if (s == null) return null;
+            var active = await _repo.GetActiveByStudentIdAsync(s.StudentId);
+            if (active != null && active.Id != id)
+                throw new InvalidOperationException("L'étudiant possède déjà un abonnement actif.");
+            s.IsActive = true;
+            s.Status = "ACTIVE";
+            await _repo.UpdateAsync(s);
+            return MapToResponse(s);
+        }
+
+        // Admin: manually deactivate
         public async Task<StudentSubscriptionResponse?> DeactivateAsync(int id)
         {
             var s = await _repo.GetByIdAsync(id);
             if (s == null) return null;
             s.IsActive = false;
+            s.Status = "INACTIVE";
             await _repo.UpdateAsync(s);
             return MapToResponse(s);
         }
 
-        private async Task CheckAndDeactivateExpired(StudentSubscription s)
-        {
-            if (s.IsActive && s.EndDate.Date < DateTime.UtcNow.Date)
-            {
-                s.IsActive = false;
-                await _repo.UpdateAsync(s);
-            }
-        }
-
-        private void DeactivateExpired(List<StudentSubscription> subs)
-        {
-            foreach (var s in subs.Where(s => s.IsActive && s.EndDate.Date < DateTime.UtcNow.Date))
-                s.IsActive = false;
-        }
-
         private static StudentSubscriptionResponse MapToResponse(StudentSubscription s) => new()
         {
-            Id = s.Id, StudentId = s.StudentId,
+            Id = s.Id,
+            StudentId = s.StudentId,
             StudentName = s.Student?.User != null ? $"{s.Student.User.FirstName} {s.Student.User.LastName}" : "",
-            RouteId = s.RouteId, RouteName = s.Route?.Name ?? "",
-            StartDate = s.StartDate, EndDate = s.EndDate, IsActive = s.IsActive
+            AffectationId = s.AffectationId,
+            RouteId = s.Affectation?.RouteId ?? 0,
+            RouteName = s.Affectation?.Route?.Name ?? "",
+            RouteCode = s.Affectation?.Route?.Code ?? "",
+            BusLicensePlate = s.Affectation?.Bus?.LicensePlate ?? "",
+            DriverName = s.Affectation?.Driver?.User != null
+                ? $"{s.Affectation.Driver.User.FirstName} {s.Affectation.Driver.User.LastName}"
+                : "",
+            StartDate = s.StartDate,
+            EndDate = s.EndDate,
+            IsActive = s.IsActive,
+            Status = s.Status
         };
     }
 }

@@ -12,7 +12,7 @@ namespace backend.Repositories
         Task<Trip> UpdateAsync(Trip trip);
         Task<bool> DeleteAsync(int id);
         Task<List<Incident>> GetIncidentsAsync(int tripId);
-        Task<bool> HasDriverTripOnDateAsync(int driverId, DateTime tripDate, int? excludeTripId = null);
+        Task<List<Trip>> GetByAffectationIdAsync(int affectationId);
     }
 
     public class TripRepository : ITripRepository
@@ -20,46 +20,54 @@ namespace backend.Repositories
         private readonly AppDbContext _context;
         public TripRepository(AppDbContext context) { _context = context; }
 
-        public async Task<List<Trip>> GetAllAsync()
+        private IQueryable<Trip> WithIncludes() =>
+            _context.Trips
+                .Include(t => t.Affectation).ThenInclude(a => a.Route)
+                .Include(t => t.Affectation).ThenInclude(a => a.Bus)
+                .Include(t => t.Affectation).ThenInclude(a => a.Driver).ThenInclude(d => d.User)
+                .Include(t => t.Affectation).ThenInclude(a => a.Schedule)
+                .Include(t => t.Incidents);
+
+        public async Task<List<Trip>> GetAllAsync() =>
+            await WithIncludes().OrderByDescending(t => t.TripDate).ToListAsync();
+
+        public async Task<Trip?> GetByIdAsync(int id) =>
+            await WithIncludes().FirstOrDefaultAsync(t => t.Id == id);
+
+        public async Task<Trip> CreateAsync(Trip trip)
         {
-            return await _context.Trips
-                .Include(t => t.Schedule).ThenInclude(s => s.Route)
-                .Include(t => t.Bus)
-                .Include(t => t.Driver).ThenInclude(d => d.User)
-                .Include(t => t.Incidents)
-                .OrderByDescending(t => t.TripDate).ToListAsync();
+            _context.Trips.Add(trip);
+            await _context.SaveChangesAsync();
+            return (await GetByIdAsync(trip.Id))!;
         }
 
-        public async Task<Trip?> GetByIdAsync(int id)
+        public async Task<Trip> UpdateAsync(Trip trip)
         {
-            return await _context.Trips
-                .Include(t => t.Schedule).ThenInclude(s => s.Route)
-                .Include(t => t.Bus).Include(t => t.Driver).ThenInclude(d => d.User)
-                .Include(t => t.Incidents)
-                .FirstOrDefaultAsync(t => t.Id == id);
+            _context.Trips.Update(trip);
+            await _context.SaveChangesAsync();
+            return trip;
         }
-
-        public async Task<Trip> CreateAsync(Trip trip) { _context.Trips.Add(trip); await _context.SaveChangesAsync(); return trip; }
-        public async Task<Trip> UpdateAsync(Trip trip) { _context.Trips.Update(trip); await _context.SaveChangesAsync(); return trip; }
 
         public async Task<bool> DeleteAsync(int id)
         {
             var trip = await _context.Trips.FindAsync(id);
             if (trip == null) return false;
-            _context.Trips.Remove(trip); await _context.SaveChangesAsync(); return true;
+            _context.Trips.Remove(trip);
+            await _context.SaveChangesAsync();
+            return true;
         }
 
-        public async Task<List<Incident>> GetIncidentsAsync(int tripId)
-        {
-            return await _context.Incidents.Include(i => i.Reporter)
-                .Where(i => i.TripId == tripId).OrderBy(i => i.Id).ToListAsync();
-        }
+        public async Task<List<Incident>> GetIncidentsAsync(int tripId) =>
+            await _context.Incidents
+                .Include(i => i.Reporter)
+                .Where(i => i.TripId == tripId)
+                .OrderBy(i => i.Id)
+                .ToListAsync();
 
-        public async Task<bool> HasDriverTripOnDateAsync(int driverId, DateTime tripDate, int? excludeTripId = null)
-        {
-            var query = _context.Trips.Where(t => t.DriverId == driverId && t.TripDate.Date == tripDate.Date);
-            if (excludeTripId.HasValue) query = query.Where(t => t.Id != excludeTripId.Value);
-            return await query.AnyAsync();
-        }
+        public async Task<List<Trip>> GetByAffectationIdAsync(int affectationId) =>
+            await WithIncludes()
+                .Where(t => t.AffectationId == affectationId)
+                .OrderByDescending(t => t.TripDate)
+                .ToListAsync();
     }
 }

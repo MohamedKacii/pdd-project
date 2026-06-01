@@ -31,13 +31,29 @@ namespace backend.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateRouteRequest req)
         {
-            var updated = await _service.UpdateAsync(id, req);
-            return updated == null ? NotFound(new { error = "Ligne introuvable." }) : Ok(updated);
+            try
+            {
+                var updated = await _service.UpdateAsync(id, req);
+                return updated == null ? NotFound(new { error = "Ligne introuvable." }) : Ok(updated);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { error = "Erreur lors de la modification. Vérifiez que le code de la ligne n'est pas déjà utilisé." });
+            }
         }
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id) =>
-            await _service.DeleteAsync(id) ? NoContent() : NotFound(new { error = "Ligne introuvable." });
+        public async Task<IActionResult> Delete(int id)
+        {
+            try
+            {
+                return await _service.DeleteAsync(id) ? NoContent() : NotFound(new { error = "Ligne introuvable." });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+        }
 
         [HttpGet("{id}/stops")]
         public async Task<IActionResult> GetStops(int id) => Ok(await _service.GetStopsAsync(id));

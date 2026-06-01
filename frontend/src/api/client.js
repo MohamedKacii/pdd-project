@@ -1,11 +1,15 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5114/api';
 
 async function request(path, options = {}) {
   const { body, method, ...rest } = options;
+  const token = localStorage.getItem('token');
 
   const fetchOptions = {
     method: method || 'GET',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
     ...rest,
   };
 
@@ -18,6 +22,15 @@ async function request(path, options = {}) {
     res = await fetch(`${API_URL}${path}`, fetchOptions);
   } catch (err) {
     throw new Error('Impossible de contacter le serveur. Vérifiez que le backend est en marche.');
+  }
+
+  // 401 Unauthorized — redirect to login
+  if (res.status === 401) {
+    localStorage.removeItem('token');
+    if (window.location.pathname !== '/login') {
+      window.location.href = '/login';
+    }
+    throw new Error('Session expirée. Veuillez vous reconnecter.');
   }
 
   // 204 No Content (delete success)

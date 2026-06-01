@@ -11,13 +11,16 @@ namespace backend.Services
         Task<BusResponse> CreateAsync(CreateBusRequest req);
         Task<BusResponse?> UpdateAsync(int id, UpdateBusRequest req);
         Task<bool> DeleteAsync(int id);
-        Task<BusAssignmentResponse?> GetCurrentAssignmentAsync(int busId);
+        Task<BusAssignmentResponse?> GetCurrentAffectationAsync(int busId);
     }
 
     public class BusService : IBusService
     {
         private readonly IBusRepository _repo;
-        public BusService(IBusRepository repo) { _repo = repo; }
+        private readonly IAffectationRepository _affRepo;
+
+        public BusService(IBusRepository repo, IAffectationRepository affRepo)
+        { _repo = repo; _affRepo = affRepo; }
 
         public async Task<List<BusResponse>> GetAllAsync()
         {
@@ -26,9 +29,9 @@ namespace backend.Services
             foreach (var b in buses)
             {
                 var resp = MapToResponse(b);
-                var assignment = await _repo.GetCurrentAssignmentAsync(b.Id);
-                if (assignment != null)
-                    resp.CurrentAssignment = MapAssignment(assignment);
+                var affectation = await _repo.GetCurrentAffectationAsync(b.Id);
+                if (affectation != null)
+                    resp.CurrentAssignment = MapAffectation(affectation);
                 result.Add(resp);
             }
             return result;
@@ -39,8 +42,8 @@ namespace backend.Services
             var b = await _repo.GetByIdAsync(id);
             if (b == null) return null;
             var resp = MapToResponse(b);
-            var assignment = await _repo.GetCurrentAssignmentAsync(id);
-            if (assignment != null) resp.CurrentAssignment = MapAssignment(assignment);
+            var affectation = await _repo.GetCurrentAffectationAsync(id);
+            if (affectation != null) resp.CurrentAssignment = MapAffectation(affectation);
             return resp;
         }
 
@@ -66,20 +69,25 @@ namespace backend.Services
 
         public async Task<bool> DeleteAsync(int id) => await _repo.DeleteAsync(id);
 
-        public async Task<BusAssignmentResponse?> GetCurrentAssignmentAsync(int busId)
+        public async Task<BusAssignmentResponse?> GetCurrentAffectationAsync(int busId)
         {
-            var a = await _repo.GetCurrentAssignmentAsync(busId);
-            return a == null ? null : MapAssignment(a);
+            var a = await _repo.GetCurrentAffectationAsync(busId);
+            return a == null ? null : MapAffectation(a);
         }
 
         private static BusResponse MapToResponse(Bus b) => new()
         { Id = b.Id, LicensePlate = b.LicensePlate, Brand = b.Brand, MaxCapacity = b.MaxCapacity, Status = b.Status.ToString() };
 
-        private static BusAssignmentResponse MapAssignment(BusAssignment a) => new()
+        private static BusAssignmentResponse MapAffectation(Affectation a) => new()
         {
-            Id = a.Id, BusId = a.BusId, BusLicensePlate = a.Bus?.LicensePlate ?? "",
-            RouteId = a.RouteId, RouteName = a.Route?.Name ?? "",
-            StartDate = a.StartDate, EndDate = a.EndDate, Status = a.Status.ToString()
+            Id = a.Id,
+            BusId = a.BusId,
+            BusLicensePlate = a.Bus?.LicensePlate ?? "",
+            RouteId = a.RouteId,
+            RouteName = a.Route?.Name ?? "",
+            StartDate = a.StartDate,
+            EndDate = a.EndDate ?? DateTime.MaxValue,
+            Status = a.IsArchived ? "ARCHIVED" : "ACTIVE"
         };
     }
 }

@@ -43,7 +43,7 @@ namespace backend.Services
 
             var user = new User
             {
-                Email = request.Email, Password = request.Password,
+                Email = request.Email, Password = BCrypt.Net.BCrypt.HashPassword(request.Password),
                 FirstName = request.FirstName, LastName = request.LastName, Role = role
             };
             var created = await _repo.CreateAsync(user);
@@ -57,7 +57,8 @@ namespace backend.Services
             if (!Enum.TryParse<UserRole>(request.Role, true, out var role))
                 throw new ArgumentException("Rôle invalide.");
 
-            user.Email = request.Email; user.Password = request.Password;
+            user.Email = request.Email;
+            user.Password = !string.IsNullOrEmpty(request.Password) ? BCrypt.Net.BCrypt.HashPassword(request.Password) : user.Password;
             user.FirstName = request.FirstName; user.LastName = request.LastName; user.Role = role;
             var updated = await _repo.UpdateAsync(user);
             return MapToResponse(updated);

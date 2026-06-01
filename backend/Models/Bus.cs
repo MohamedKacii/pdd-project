@@ -9,7 +9,6 @@ namespace backend.Models
         public BusStatus Status { get; set; }
 
         // Navigation properties
-        public ICollection<BusAssignment> BusAssignments { get; set; } = new List<BusAssignment>();
-        public ICollection<Trip> Trips { get; set; } = new List<Trip>();
+        public ICollection<Affectation> Affectations { get; set; } = new List<Affectation>();
     }
 }

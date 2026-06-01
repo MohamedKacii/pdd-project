@@ -11,7 +11,7 @@ namespace backend.Repositories
         Task<Bus> CreateAsync(Bus bus);
         Task<Bus> UpdateAsync(Bus bus);
         Task<bool> DeleteAsync(int id);
-        Task<BusAssignment?> GetCurrentAssignmentAsync(int busId);
+        Task<Affectation?> GetCurrentAffectationAsync(int busId);
     }
 
     public class BusRepository : IBusRepository
@@ -56,12 +56,12 @@ namespace backend.Repositories
             return true;
         }
 
-        public async Task<BusAssignment?> GetCurrentAssignmentAsync(int busId)
+        public async Task<Affectation?> GetCurrentAffectationAsync(int busId)
         {
-            return await _context.BusAssignments
-                .Include(ba => ba.Route)
-                .Where(ba => ba.BusId == busId && ba.Status == BusAssignmentStatus.ACTIVE)
-                .OrderByDescending(ba => ba.StartDate)
+            return await _context.Affectations
+                .Include(a => a.Route)
+                .Where(a => a.BusId == busId && !a.IsArchived)
+                .OrderByDescending(a => a.StartDate)
                 .FirstOrDefaultAsync();
         }
     }

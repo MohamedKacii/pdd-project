@@ -54,5 +54,19 @@ namespace backend.Controllers
             var result = await _service.DeactivateAsync(id);
             return result == null ? NotFound(new { error = "Abonnement introuvable." }) : Ok(result);
         }
+
+        [HttpPatch("{id}/approve")]
+        public async Task<IActionResult> Approve(int id)
+        {
+            var result = await _service.ApproveAsync(id);
+            return result == null ? NotFound(new { error = "Abonnement introuvable." }) : Ok(result);
+        }
+
+        [HttpPatch("{id}/reject")]
+        public async Task<IActionResult> Reject(int id)
+        {
+            var result = await _service.RejectAsync(id);
+            return result == null ? NotFound(new { error = "Abonnement introuvable." }) : Ok(result);
+        }
     }
 }

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniTransit — User Side</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0E0E10;
+      --bg2:#151518;
+      --card:#1B1B1F;
+      --card2:#212126;
+      --border:rgba(255,255,255,.06);
+      --border2:rgba(255,255,255,.12);
+      --accent:#FF2B2B;
+      --accent2:#FF4D4D;
+      --accent3:#FF7070;
+      --accent-glow:rgba(255,43,43,.22);
+      --success:#8BC34A;
+      --warning:#FFC857;
+      --danger:#FF5A5A;
+      --info:#4A9EFF;
+      --text:#F5F5F5;
+      --text2:#8E8E93;
+      --text3:#5A5A60;
+      --sidebar:232px;
+      --radius:18px;
+      --radius-lg:28px;
+      --shadow:0 18px 55px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.04);
+      --ease:cubic-bezier(.16,1,.3,1);
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;line-height:1.45;overflow:hidden}
+    body::before,body::after{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0}
+    body::before{background:radial-gradient(circle at 18% 8%,rgba(255,43,43,.13),transparent 26%),radial-gradient(circle at 86% 10%,rgba(255,77,77,.08),transparent 22%),radial-gradient(circle at 54% 94%,rgba(255,43,43,.08),transparent 33%);filter:blur(10px);animation:ambient 13s ease-in-out infinite alternate}
+    body::after{background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(circle at 50% 35%,#000 0 45%,transparent 78%);opacity:.42;animation:gridDrift 28s linear infinite}
+    button,input,select{font-family:inherit;outline:none}button{cursor:pointer;border:0}a{text-decoration:none;color:inherit}
+    .app{position:relative;z-index:1;display:flex;height:100vh;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.018),transparent 45%)}
+    .sidebar{width:var(--sidebar);min-width:var(--sidebar);display:flex;flex-direction:column;background:linear-gradient(180deg,#101011 0%,#0B0B0C 100%);border-right:1px solid var(--border);box-shadow:18px 0 60px rgba(0,0,0,.24);animation:sidebarEnter .72s var(--ease) both}
+    .brand{padding:22px 18px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+    .logo{width:44px;height:44px;border-radius:9px;background:var(--accent);display:grid;place-items:center;box-shadow:0 0 20px var(--accent-glow);animation:logoPulse 3.5s ease-in-out infinite}
+    .logo svg{width:23px;height:23px;fill:white}.brand-title{font-size:20px;font-weight:900;letter-spacing:-.8px;color:#fff}.brand-sub{font-size:10px;color:var(--text2);margin-top:1px}
+    .nav{flex:1;padding:16px 11px;display:flex;flex-direction:column;gap:7px;overflow:auto}.nav::-webkit-scrollbar{display:none}
+    .nav-item{height:48px;display:flex;align-items:center;gap:12px;padding:0 13px;border-radius:10px;color:var(--text2);font-weight:700;font-size:13px;border:1px solid transparent;position:relative;overflow:hidden;transition:.22s var(--ease)}
+    .nav-item svg{width:18px;height:18px;opacity:.9}.nav-item::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);transform:translateX(-120%);transition:transform .7s var(--ease)}.nav-item:hover{background:rgba(255,255,255,.04);color:#fff;transform:translateX(4px)}.nav-item:hover::after{transform:translateX(120%)}
+    .nav-item.active{background:linear-gradient(90deg,rgba(255,43,43,.16),rgba(255,255,255,.055));border-color:rgba(255,43,43,.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,43,43,.05),0 0 26px rgba(255,43,43,.06)}
+    .nav-item.active::before{content:"";position:absolute;left:-11px;top:8px;width:4px;height:32px;border-radius:0 8px 8px 0;background:var(--accent);box-shadow:0 0 18px var(--accent-glow)}
+    .nav-badge{margin-left:auto;min-width:22px;height:22px;border-radius:999px;display:grid;place-items:center;background:var(--accent);font-size:10px;color:#fff;box-shadow:0 0 14px rgba(255,43,43,.35)}
+    .sidebar-footer{padding:14px;border-top:1px solid var(--border)}.user-mini{display:flex;align-items:center;gap:10px;padding:11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);transition:.22s var(--ease)}.user-mini:hover{transform:translateY(-2px);background:rgba(255,255,255,.055)}.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;background:linear-gradient(135deg,#FF2B2B,#FF6B6B);box-shadow:0 0 18px rgba(255,43,43,.28)}.user-name{font-size:12px;font-weight:800}.user-role{font-size:10px;color:var(--text2)}
+    .main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:transparent}.topbar{height:70px;margin:14px 18px 0;padding:0 24px;display:flex;align-items:center;gap:15px;border:1px solid var(--border);border-radius:0 0 20px 20px;background:rgba(12,12,14,.96);box-shadow:0 18px 65px rgba(0,0,0,.26);backdrop-filter:blur(14px);animation:topbarEnter .7s var(--ease) both}
+    .top-title{font-size:27px;font-weight:900;letter-spacing:-1px;color:#fff;white-space:nowrap}.search{max-width:350px;flex:1;margin-left:auto;position:relative}.search input{width:100%;height:38px;padding:0 14px 0 40px;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}.search input:focus{border-color:rgba(255,43,43,.28);box-shadow:0 0 0 3px rgba(255,43,43,.08)}.search input::placeholder{color:var(--text3)}.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text3)}
+    .chip{height:38px;display:flex;align-items:center;gap:8px;padding:0 13px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:12px;font-weight:800;color:#eee}.icon-btn{width:38px;height:38px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--text2);display:grid;place-items:center;position:relative;transition:.22s var(--ease)}.icon-btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.04);color:#fff;border-color:var(--border2)}.notif{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 11px var(--accent);animation:notifPulse 1.7s ease infinite}
+    .content{flex:1;overflow:auto;padding:20px 24px 26px}.content::-webkit-scrollbar{width:5px}.content::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+    .page{display:none;animation:pageReveal .45s ease both}.page.active{display:block}
+    .dashboard{display:grid;grid-template-columns:1.3fr .78fr;grid-template-areas:"hero hero" "map side" "actions side" "schedule notifications";gap:14px}.hero{grid-area:hero;min-height:128px;padding:22px;border-radius:14px;background:radial-gradient(circle at 14% 10%,rgba(255,43,43,.16),transparent 30%),linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,.018));border:1px solid var(--border);box-shadow:var(--shadow);display:grid;grid-template-columns:1fr auto;gap:20px;overflow:hidden;position:relative}.hero::after{content:"";position:absolute;right:-120px;top:-170px;width:390px;height:390px;border-radius:50%;background:rgba(255,43,43,.08);filter:blur(14px)}
+    .eyebrow{font-size:12px;color:var(--accent);font-weight:900;letter-spacing:.7px;text-transform:uppercase}.hero h1{font-size:33px;line-height:1.05;letter-spacing:-1.3px;margin-top:6px}.hero p{color:var(--text2);margin-top:9px;max-width:620px}.hero-actions{display:flex;align-items:center;gap:10px;position:relative;z-index:1}.btn{height:42px;padding:0 16px;border-radius:8px;font-size:13px;font-weight:900;color:#fff;border:1px solid rgba(255,255,255,.10);transition:.22s var(--ease);display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn-primary{background:var(--accent);box-shadow:0 0 20px rgba(255,43,43,.15)}.btn-secondary{background:rgba(255,255,255,.045)}.btn:hover{transform:translateY(-2px);box-shadow:0 18px 42px rgba(255,43,43,.18)}
+    .map-card{grid-area:map;min-height:355px;border-radius:10px;background:#07090C;border:1px solid rgba(255,255,255,.085);box-shadow:0 22px 70px rgba(0,0,0,.42);position:relative;overflow:hidden}.map-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 62% 38%,rgba(255,43,43,.14),transparent 28%),linear-gradient(90deg,rgba(255,255,255,.035),transparent 30%);z-index:1;pointer-events:none}.map-head{position:absolute;left:20px;top:17px;z-index:4;display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:999px;background:rgba(8,9,18,.54);border:1px solid rgba(255,255,255,.10);backdrop-filter:blur(10px);font-weight:900;font-size:12px}.live{display:flex;align-items:center;gap:6px;color:var(--success);font-size:11px}.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 12px var(--success);animation:notifPulse 1.7s ease infinite}.map-full{position:absolute;right:16px;top:16px;z-index:4}.map-legend{position:absolute;left:20px;bottom:17px;display:flex;gap:17px;z-index:5}.legend{display:flex;align-items:center;gap:7px;font-size:11px;color:#ddd;font-weight:800}.dot{width:8px;height:8px;border-radius:50%}.green{background:var(--success);box-shadow:0 0 10px var(--success)}.orange{background:var(--warning);box-shadow:0 0 10px var(--warning)}.red{background:var(--accent);box-shadow:0 0 10px var(--accent)}.blue{background:var(--info);box-shadow:0 0 10px var(--info)}
+    .map-card svg{position:absolute;inset:0;width:100%;height:100%}.road{stroke:rgba(255,255,255,.07);stroke-width:4;fill:none;stroke-linecap:round}.road.thin{stroke-width:1.3;opacity:.7}.route{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:7 6;stroke-linecap:round;filter:drop-shadow(0 0 10px rgba(255,43,43,.85));animation:dashFlow 3.8s linear infinite,routeBreath 2.4s ease-in-out infinite}.route.ok{stroke:var(--success);filter:drop-shadow(0 0 10px rgba(139,195,74,.8))}.route.warn{stroke:var(--warning);filter:drop-shadow(0 0 10px rgba(255,200,87,.75))}.place{fill:#fff;font-size:12px;font-weight:900;paint-order:stroke;stroke:#030405;stroke-width:4px;stroke-linejoin:round}.place.small{font-size:10.5px;fill:#d2d2d4}.marker{animation:softFloat 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.halo{opacity:.18}.pulse-ring{animation:stationPulse 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+    .side{grid-area:side;display:grid;gap:14px}.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.018));border:1px solid rgba(255,255,255,.075);box-shadow:0 14px 45px rgba(0,0,0,.22);border-radius:12px;position:relative;overflow:hidden;transition:.22s var(--ease);animation:cardReveal .72s var(--ease) both}.card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 100% 0%,rgba(255,43,43,.075),transparent 32%);pointer-events:none}.card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.048),rgba(255,255,255,.022))}.card-inner{position:relative;z-index:1;padding:19px}.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.title{font-size:16px;font-weight:900;letter-spacing:-.35px}.more{font-size:12px;color:var(--accent);font-weight:900}.next-ride{display:grid;gap:13px}.route-row{display:flex;align-items:center;gap:11px}.route-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:rgba(255,43,43,.11);border:1px solid rgba(255,43,43,.18);box-shadow:inset 0 0 22px rgba(255,43,43,.04);color:#ff3b3b}.route-main{font-weight:900}.route-sub{font-size:12px;color:var(--text2);margin-top:3px}.eta-box{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini-stat{padding:12px;border-radius:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075)}.mini-num{font-size:22px;font-weight:950;letter-spacing:-1px}.mini-label{font-size:11px;color:var(--text2);font-weight:700;margin-top:2px}.progress{height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}.progress span{display:block;height:100%;border-radius:inherit;background:var(--accent);box-shadow:0 0 14px rgba(255,43,43,.40);animation:grow 1.2s var(--ease) both;width:var(--w)}
+    .actions{grid-area:actions;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.quick{padding:18px;min-height:138px;display:flex;flex-direction:column;justify-content:space-between}.quick-icon{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:rgba(255,43,43,.10);border:1px solid rgba(255,43,43,.18);color:var(--accent)}.quick h3{font-size:15px;font-weight:900;margin-top:16px}.quick p{font-size:12px;color:var(--text2);margin-top:4px}.schedule{grid-area:schedule}.notifications{grid-area:notifications}.list{display:flex;flex-direction:column;gap:12px}.trip{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:11px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055);transition:.22s var(--ease)}.trip:hover{transform:translateX(5px);background:rgba(255,255,255,.055)}.trip-line{font-size:13px;font-weight:900}.trip-meta{font-size:11px;color:var(--text2);margin-top:3px}.pill{display:inline-flex;align-items:center;gap:6px;height:25px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:900;background:rgba(255,255,255,.06);color:#fff}.pill.success{background:rgba(139,195,74,.14);color:var(--success)}.pill.warn{background:rgba(255,200,87,.14);color:var(--warning)}.pill.danger{background:rgba(255,43,43,.16);color:var(--accent)}.notif-item{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:8px 0;transition:.22s var(--ease)}.notif-item:hover{transform:translateX(5px)}.notif-icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 18px rgba(255,43,43,.28)}.notif-icon.purple{background:var(--accent)}.notif-icon.green{background:#2f9e44;box-shadow:0 0 18px rgba(139,195,74,.35)}.notif-icon.orange{background:#f6a12a;box-shadow:0 0 20px rgba(246,161,42,.35)}.notif-title{font-weight:900;font-size:13px}.notif-desc{font-size:11px;color:var(--text2);margin-top:3px}.notif-time{font-size:11px;color:var(--text3);white-space:nowrap}
+    .page-grid{display:grid;grid-template-columns:1fr 340px;gap:14px}.panel{padding:20px}.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.field{display:flex;flex-direction:column;gap:7px}.field label{font-size:11px;font-weight:900;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}.field input,.field select{height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.045);color:#fff;padding:0 13px}.field.full{grid-column:span 2}.booking-summary{display:grid;gap:12px}.fare{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}.fare:last-child{border-bottom:0}.fare span:first-child{color:var(--text2)}.fare span:last-child{font-weight:900}.big-price{font-size:34px;font-weight:950;letter-spacing:-1.2px;color:var(--accent);text-shadow:0 0 22px rgba(255,43,43,.28)}.table{width:100%;border-collapse:collapse}.table th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);text-align:left;padding:11px 10px;border-bottom:1px solid rgba(255,255,255,.075)}.table td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.045);color:var(--text2)}.table td strong{color:#fff}.ticket-card{padding:18px;border-radius:12px;background:linear-gradient(135deg,rgba(255,43,43,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.10);position:relative;overflow:hidden}.qr{width:116px;height:116px;border-radius:10px;background:repeating-linear-gradient(45deg,#fff 0 7px,#111 7px 14px);border:8px solid white;margin:16px auto}.profile-head{display:flex;align-items:center;gap:15px}.large-avatar{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;font-size:22px;font-weight:950;background:linear-gradient(135deg,#FF2B2B,#FF6B6B);box-shadow:0 0 26px rgba(255,43,43,.28)}
+    @keyframes ambient{from{transform:translate3d(-1.5%,0,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.04)}}@keyframes gridDrift{to{transform:translate3d(58px,58px,0)}}@keyframes sidebarEnter{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}@keyframes topbarEnter{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}@keyframes pageReveal{from{opacity:0;transform:translateY(14px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}@keyframes cardReveal{from{opacity:0;transform:translateY(28px) scale(.97);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes logoPulse{0%,100%{box-shadow:0 0 18px rgba(255,43,43,.25)}50%{box-shadow:0 0 28px rgba(255,43,43,.38)}}@keyframes notifPulse{0%,100%{box-shadow:0 0 0 0 currentColor}50%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}@keyframes dashFlow{to{stroke-dashoffset:-120}}@keyframes routeBreath{0%,100%{opacity:.72}50%{opacity:1}}@keyframes softFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes stationPulse{0%{transform:scale(1);opacity:.72}100%{transform:scale(2.8);opacity:0}}@keyframes grow{from{width:0}to{width:var(--w)}}
+    @media(max-width:1250px){.dashboard{grid-template-columns:1fr;grid-template-areas:"hero" "map" "side" "actions" "schedule" "notifications"}.actions{grid-template-columns:repeat(2,1fr)}.page-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:span 1}.search{display:none}}
+    @media(max-width:760px){.sidebar{display:none}.topbar{margin:0;border-radius:0}.top-title{font-size:20px}.hero{grid-template-columns:1fr}.hero-actions{flex-wrap:wrap}.actions{grid-template-columns:1fr}.content{padding:14px}.map-card{min-height:300px}.chip{display:none}}
+
+    /* EXACT COLOR MATCH WITH ADMIN SIDE WOW UI PASS */
+    :root{
+      --bg:#070812!important;
+      --bg2:rgba(13,14,26,.78)!important;
+      --card:rgba(25,25,42,.66)!important;
+      --card2:rgba(31,30,54,.72)!important;
+      --border:rgba(255,255,255,.095)!important;
+      --border2:rgba(255,255,255,.18)!important;
+      --accent:#b95cff!important;
+      --accent2:#7c4dff!important;
+      --accent3:#47d7ff!important;
+      --accent-glow:rgba(185,92,255,.32)!important;
+      --accent-glow2:rgba(124,77,255,.18)!important;
+      --success:#6dff9c!important;
+      --warning:#ffd166!important;
+      --danger:#ff5f86!important;
+      --info:#55c7ff!important;
+      --shadow:0 16px 60px rgba(0,0,0,.38)!important;
+      --shadow-lg:0 30px 90px rgba(0,0,0,.52)!important;
+    }
+    html,body{background:var(--bg)!important}
+    body::before{background:radial-gradient(circle at 18% 8%,rgba(185,92,255,.22),transparent 26%),radial-gradient(circle at 86% 10%,rgba(71,215,255,.12),transparent 22%),radial-gradient(circle at 54% 94%,rgba(124,77,255,.18),transparent 33%)!important;filter:blur(10px);animation:ambientShift 13s ease-in-out infinite alternate!important}
+    body::after{background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px)!important;background-size:58px 58px!important;mask-image:radial-gradient(circle at 50% 35%,#000 0 45%,transparent 78%)!important;opacity:.45!important;animation:gridDrift 28s linear infinite!important}
+    .app{background:linear-gradient(135deg,rgba(255,255,255,.025),transparent 45%)!important}
+    .sidebar{border-right:1px solid rgba(255,255,255,.09)!important;background:linear-gradient(180deg,rgba(16,17,33,.82),rgba(7,8,18,.82))!important;backdrop-filter:blur(24px)!important;box-shadow:18px 0 60px rgba(0,0,0,.22)!important}
+    .main,.content{background:transparent!important}
+    .topbar{background:linear-gradient(135deg,rgba(22,23,42,.82),rgba(38,28,57,.72))!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:0 18px 65px rgba(0,0,0,.26)!important;backdrop-filter:blur(28px)!important;border-radius:0 0 26px 26px!important}
+    .logo,.avatar,.large-avatar{background:linear-gradient(135deg,var(--accent),var(--accent2) 55%,var(--accent3))!important;box-shadow:0 0 24px rgba(185,92,255,.45)!important;border-radius:14px!important}
+    .brand-title,.top-title{background:linear-gradient(90deg,#fff,#d6b4ff 55%,#9feaff)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+    .nav-item.active{background:linear-gradient(135deg,rgba(185,92,255,.24),rgba(71,215,255,.08))!important;border-color:rgba(185,92,255,.32)!important;box-shadow:0 12px 34px rgba(185,92,255,.13),inset 0 1px 0 rgba(255,255,255,.1)!important;color:#fff!important}
+    .nav-item.active::before{background:linear-gradient(180deg,var(--accent),var(--accent3))!important;box-shadow:0 0 18px var(--accent-glow)!important}
+    .nav-badge{background:linear-gradient(135deg,var(--accent),var(--danger))!important;box-shadow:0 0 20px rgba(185,92,255,.38)!important}
+    .search input,.chip,.icon-btn,.user-mini{background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.055)!important}
+    .search input:focus{border-color:rgba(185,92,255,.32)!important;box-shadow:0 0 0 3px rgba(185,92,255,.10),0 0 28px rgba(185,92,255,.08)!important}
+    .card,.hero,.map-card{background:linear-gradient(145deg,rgba(37,35,64,.72),rgba(15,16,30,.67))!important;border:1px solid rgba(255,255,255,.105)!important;box-shadow:0 20px 70px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.08)!important;backdrop-filter:blur(18px)!important}
+    .card::before{background:radial-gradient(circle at 100% 0%,rgba(185,92,255,.075),transparent 32%)!important}
+    .hero::after{background:rgba(185,92,255,.10)!important}
+    .card:hover{transform:translateY(-5px) scale(1.006)!important;border-color:rgba(185,92,255,.30)!important;box-shadow:0 30px 95px rgba(0,0,0,.48),0 0 55px rgba(185,92,255,.12)!important}
+    .map-card{border-radius:28px!important;background:linear-gradient(135deg,#0a0d19,#15172c 52%,#211a33)!important;box-shadow:0 30px 100px rgba(0,0,0,.45),0 0 80px rgba(185,92,255,.12)!important}
+    .map-card::before{background:radial-gradient(circle at 62% 38%,rgba(185,92,255,.18),transparent 28%),linear-gradient(90deg,rgba(255,255,255,.045),transparent 30%)!important}
+    .map-head{background:rgba(8,9,18,.54)!important;border:1px solid rgba(255,255,255,.10)!important;backdrop-filter:blur(14px)!important}
+    .btn-primary,.btn-secondary:hover{background:linear-gradient(135deg,var(--accent),var(--accent2))!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 12px 30px rgba(185,92,255,.22)!important}
+    .btn:hover{box-shadow:0 18px 42px rgba(185,92,255,.35)!important}
+    .route{stroke:var(--accent)!important;filter:drop-shadow(0 0 10px rgba(185,92,255,.85))!important}
+    .route.ok{stroke:var(--success)!important;filter:drop-shadow(0 0 10px rgba(109,255,156,.80))!important}
+    .route.warn{stroke:var(--warning)!important;filter:drop-shadow(0 0 10px rgba(255,209,102,.75))!important}
+    .red,.marker circle[fill="#b95cff"],.marker text{box-shadow:none!important}
+    .route-icon,.quick-icon{background:rgba(185,92,255,.11)!important;color:var(--accent)!important;border:1px solid rgba(185,92,255,.18)!important;box-shadow:inset 0 0 22px rgba(185,92,255,.04)!important}
+    .mini-num[style*="var(--accent3)"],.big-price{color:var(--accent3)!important;text-shadow:0 0 22px rgba(71,215,255,.28)!important}
+    .mini-num[style*="var(--success)"],.pill.success{color:var(--success)!important}
+    .progress span{background:linear-gradient(90deg,var(--accent),var(--accent3))!important;box-shadow:0 0 14px rgba(185,92,255,.40)!important}
+    .pill.success{background:rgba(109,255,156,.12)!important}
+    .pill.warn{background:rgba(255,209,102,.12)!important;color:var(--warning)!important}
+    .pill.danger{background:rgba(255,95,134,.12)!important;color:var(--danger)!important}
+    .notif-icon.purple{background:linear-gradient(135deg,var(--accent),var(--accent2))!important;box-shadow:0 0 28px rgba(185,92,255,.22)!important}
+    .notif-icon.green{background:linear-gradient(135deg,#36d36b,#82ffac)!important;box-shadow:0 0 28px rgba(109,255,156,.22)!important}
+    .notif-icon.orange{background:linear-gradient(135deg,#ffbd59,#ff8a00)!important;box-shadow:0 0 28px rgba(255,209,102,.22)!important}
+    .ticket-card{background:linear-gradient(135deg,rgba(185,92,255,.18),rgba(71,215,255,.08))!important;border:1px solid rgba(255,255,255,.12)!important}
+    .field input,.field select{background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.10)!important}
+    @keyframes ambientShift{from{transform:translate3d(-1.5%,0,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.04)}}
+
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M4 16.5V7.8C4 5.7 5.7 4 7.8 4h8.4C18.3 4 20 5.7 20 7.8v8.7c0 1.8-1.2 3.3-2.9 3.7l-1.1-2.4H8l-1.1 2.4A3.8 3.8 0 0 1 4 16.5Zm4-9.2v3.8h8V7.3H8Zm.3 6.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm7.4 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"/></svg></div>
+      <div><div class="brand-title">UniTransit</div><div class="brand-sub">Student Mobility App</div></div>
+    </div>
+    <nav class="nav">
+      <a class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h8V3H3v10Zm10 8h8V3h-8v18ZM3 21h8v-6H3v6Z"/></svg>Accueil</a>
+      <a class="nav-item" data-page="booking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Réserver</a>
+      <a class="nav-item" data-page="tracking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-4.35 7-11a7 7 0 1 0-14 0c0 6.65 7 11 7 11Z"/><circle cx="12" cy="10" r="2"/></svg>Suivi live <span class="nav-badge">3</span></a>
+      <a class="nav-item" data-page="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7Z"/></svg>Mes tickets</a>
+      <a class="nav-item" data-page="routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v18M18 3v18M6 7h12M6 17h12"/></svg>Lignes & horaires</a>
+      <a class="nav-item" data-page="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v6l4 2"/></svg>Historique</a>
+      <a class="nav-item" data-page="support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H7l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z"/></svg>Support</a>
+      <a class="nav-item" data-page="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-mini"><div class="avatar">YA</div><div><div class="user-name">Yanis Amrani</div><div class="user-role">Étudiant · Campus Est</div></div></div></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-title" id="pageTitle">Accueil étudiant</div>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Rechercher une ligne, un arrêt, un ticket..." /></div>
+      <div class="chip">Lundi · 08:42</div>
+      <button class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="notif"></span></button>
+    </header>
+
+    <div class="content">
+      <section class="page active" id="dashboard">
+        <div class="dashboard">
+          <div class="hero">
+            <div><div class="eyebrow">Bonjour Yanis</div><h1>Ton prochain trajet est prêt.</h1><p>Bus U3 vers Bibliothèque Centrale. Départ estimé dans 7 minutes depuis l’arrêt Résidence Nord.</p></div>
+            <div class="hero-actions"><button class="btn btn-primary" data-page="booking">Réserver un trajet</button><button class="btn btn-secondary" data-page="tracking">Voir le bus live</button></div>
+          </div>
+
+          <div class="map-card">
+            <div class="map-head">Campus Live Map <span class="live">Live</span></div>
+            <button class="btn btn-secondary map-full">Plein écran</button>
+            <svg viewBox="0 0 900 360" preserveAspectRatio="none">
+              <path class="road" d="M70 250 C220 210, 300 165, 450 165 S690 150, 830 95"/>
+              <path class="road" d="M150 80 C250 130, 365 135, 450 165 C525 190, 600 250, 750 270"/>
+              <path class="road thin" d="M90 315 C240 280, 360 245, 550 250 S720 220, 840 190"/>
+              <path class="route" d="M75 250 C225 210, 305 165, 450 165 S695 150, 835 95"/>
+              <path class="route ok" d="M150 80 C250 130,365 135,450 165 C525 190,600 250,750 270"/>
+              <path class="route warn" d="M90 315 C240 280,360 245,550 250 S720 220,840 190"/>
+              <text class="place" x="67" y="238">Résidence Nord</text><text class="place small" x="392" y="151">Bibliothèque</text><text class="place small" x="738" y="84">Faculté Sciences</text><text class="place small" x="705" y="292">Restaurant U</text>
+              <g class="marker" transform="translate(318 183)"><circle class="halo" cx="0" cy="0" r="22" fill="#b95cff"/><circle class="pulse-ring" cx="0" cy="0" r="11" fill="none" stroke="#b95cff" stroke-width="3"/><circle cx="0" cy="0" r="11" fill="#b95cff"/><text x="-5" y="5" font-size="14" fill="#fff" font-weight="900">U</text></g>
+              <g class="marker" transform="translate(515 178)"><circle class="halo" cx="0" cy="0" r="22" fill="#6dff9c"/><circle cx="0" cy="0" r="10" fill="#6dff9c"/><text x="-5" y="5" font-size="13" fill="#071" font-weight="900">2</text></g>
+              <g class="marker" transform="translate(660 233)"><circle class="halo" cx="0" cy="0" r="22" fill="#ffd166"/><circle cx="0" cy="0" r="10" fill="#ffd166"/><text x="-5" y="5" font-size="13" fill="#111" font-weight="900">5</text></g>
+            </svg>
+            <div class="map-legend"><div class="legend"><span class="dot green"></span>À l’heure</div><div class="legend"><span class="dot orange"></span>Retard léger</div><div class="legend"><span class="dot red"></span>Complet</div></div>
+          </div>
+
+          <div class="side">
+            <div class="card"><div class="card-inner next-ride"><div class="card-head"><div class="title">Prochain trajet</div><a class="more">Détails</a></div><div class="route-row"><div class="route-icon">🚌</div><div><div class="route-main">U3 · Résidence Nord → Bibliothèque</div><div class="route-sub">Arrêt B · quai 2 · véhicule #UT-381</div></div></div><div class="eta-box"><div class="mini-stat"><div class="mini-num" style="color:var(--success)">7<span style="font-size:13px">min</span></div><div class="mini-label">Arrivée bus</div></div><div class="mini-stat"><div class="mini-num" style="color:var(--accent3)">68%</div><div class="mini-label">Places libres</div></div></div><div><div class="route-sub" style="margin-bottom:7px">Progression vers ton arrêt</div><div class="progress" style="--w:63%"><span></span></div></div></div></div>
+            <div class="card"><div class="card-inner"><div class="card-head"><div class="title">Pass étudiant</div><span class="pill success">Actif</span></div><div class="big-price">24<span style="font-size:16px"> jours</span></div><p class="route-sub">Abonnement mensuel valide jusqu’au 12 juin.</p><button class="btn btn-primary" style="width:100%;margin-top:15px">Renouveler</button></div></div>
+          </div>
+
+          <div class="actions">
+            <div class="card quick" data-page="booking"><div class="quick-icon">＋</div><div><h3>Nouvelle réservation</h3><p>Choisis ton arrêt, ta ligne et ton heure.</p></div></div>
+            <div class="card quick" data-page="tickets"><div class="quick-icon">▣</div><div><h3>Afficher mon QR</h3><p>Accès rapide au ticket actif.</p></div></div>
+            <div class="card quick" data-page="routes"><div class="quick-icon">⌁</div><div><h3>Horaires lignes</h3><p>Voir les prochains départs campus.</p></div></div>
+            <div class="card quick" data-page="support"><div class="quick-icon">?</div><div><h3>Signaler un souci</h3><p>Retard, objet perdu ou réclamation.</p></div></div>
+          </div>
+
+          <div class="card schedule"><div class="card-inner"><div class="card-head"><div class="title">Trajets recommandés aujourd’hui</div><a class="more">Tout voir</a></div><div class="list"><div class="trip"><div class="route-icon">U3</div><div><div class="trip-line">Résidence Nord → Bibliothèque Centrale</div><div class="trip-meta">08:50 · 11 min · 6 arrêts</div></div><span class="pill success">À l’heure</span></div><div class="trip"><div class="route-icon">U5</div><div><div class="trip-line">Campus Est → Restaurant Universitaire</div><div class="trip-meta">12:15 · 8 min · 3 arrêts</div></div><span class="pill warn">+4 min</span></div><div class="trip"><div class="route-icon">U1</div><div><div class="trip-line">Bibliothèque → Centre-ville</div><div class="trip-meta">17:40 · 24 min · express</div></div><span class="pill success">Express</span></div></div></div></div>
+          <div class="card notifications"><div class="card-inner"><div class="card-head"><div class="title">Notifications</div><span class="nav-badge">3</span></div><div class="notif-item"><div class="notif-icon green">✓</div><div><div class="notif-title">Ticket validé</div><div class="notif-desc">Ton QR code est prêt pour le trajet U3.</div></div><div class="notif-time">2 min</div></div><div class="notif-item"><div class="notif-icon orange">!</div><div><div class="notif-title">Ligne U5 chargée</div><div class="notif-desc">Prévois un départ 5 min plus tôt.</div></div><div class="notif-time">14 min</div></div><div class="notif-item"><div class="notif-icon purple">↻</div><div><div class="notif-title">Nouvel horaire</div><div class="notif-desc">U1 passe toutes les 12 minutes ce soir.</div></div><div class="notif-time">1 h</div></div></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="booking"><div class="page-grid"><div class="card panel"><div class="card-head"><div><div class="title">Réserver un trajet</div><p class="route-sub">Interface user side : simple, rapide, orientée action.</p></div></div><div class="form-grid"><div class="field"><label>Départ</label><select><option>Résidence Nord</option><option>Campus Est</option><option>Centre-ville</option></select></div><div class="field"><label>Destination</label><select><option>Bibliothèque Centrale</option><option>Restaurant U</option><option>Faculté Sciences</option></select></div><div class="field"><label>Date</label><input type="date" value="2026-05-18"></div><div class="field"><label>Heure souhaitée</label><input type="time" value="08:50"></div><div class="field full"><label>Préférence</label><select><option>Trajet le plus rapide</option><option>Moins de marche</option><option>Bus le moins chargé</option></select></div></div><button class="btn btn-primary" style="margin-top:18px;width:100%">Rechercher un trajet</button></div><div class="card panel"><div class="title">Résumé estimé</div><div class="booking-summary" style="margin-top:14px"><div class="fare"><span>Ligne recommandée</span><span>U3 Express</span></div><div class="fare"><span>Temps total</span><span>11 min</span></div><div class="fare"><span>Marche</span><span>3 min</span></div><div class="fare"><span>Prix</span><span>Inclus Pass</span></div><button class="btn btn-primary">Confirmer la réservation</button></div></div></div></section>
+
+      <section class="page" id="tracking"><div class="page-grid"><div class="map-card" style="min-height:540px"><div class="map-head">Suivi live du bus U3 <span class="live">En approche</span></div><svg viewBox="0 0 900 540" preserveAspectRatio="none"><path class="road" d="M80 420 C210 350,315 295,455 260 S680 180,830 95"/><path class="road thin" d="M140 120 C270 220,380 235,455 260 C560 300,640 390,780 430"/><path class="route" d="M80 420 C210 350,315 295,455 260 S680 180,830 95"/><text class="place" x="82" y="400">Résidence Nord</text><text class="place small" x="410" y="245">Bibliothèque</text><text class="place small" x="750" y="86">Sciences</text><g class="marker" transform="translate(275 325)"><circle class="halo" r="25" fill="#b95cff"/><circle class="pulse-ring" r="12" fill="none" stroke="#b95cff" stroke-width="3"/><circle r="12" fill="#b95cff"/><text x="-5" y="5" font-size="14" fill="#fff" font-weight="900">U</text></g></svg></div><div class="card panel"><div class="title">Détails live</div><div class="list" style="margin-top:14px"><div class="mini-stat"><div class="mini-num" style="color:var(--success)">4 min</div><div class="mini-label">Distance de ton arrêt</div></div><div class="mini-stat"><div class="mini-num" style="color:var(--accent3)">12</div><div class="mini-label">Places disponibles</div></div><div class="mini-stat"><div class="mini-num" style="color:var(--warning)">B2</div><div class="mini-label">Quai confirmé</div></div></div></div></div></section>
+
+      <section class="page" id="tickets"><div class="page-grid"><div class="card panel"><div class="ticket-card"><div class="eyebrow">Ticket actif</div><h2 style="font-size:28px;margin-top:5px">Pass Campus Mensuel</h2><p class="route-sub">Présente ce QR code au conducteur ou au validateur.</p><div class="qr"></div><div class="fare"><span>Utilisateur</span><span>Yanis Amrani</span></div><div class="fare"><span>Validité</span><span>12 juin 2026</span></div></div></div><div class="card panel"><div class="title">Actions ticket</div><div class="list" style="margin-top:15px"><button class="btn btn-primary">Télécharger QR</button><button class="btn btn-secondary">Partager ticket</button><button class="btn btn-secondary">Renouveler pass</button></div></div></div></section>
+
+      <section class="page" id="routes"><div class="card panel"><div class="card-head"><div class="title">Lignes & horaires</div><button class="btn btn-secondary">Filtrer</button></div><table class="table"><thead><tr><th>Ligne</th><th>Trajet</th><th>Prochain départ</th><th>Charge</th><th>Statut</th></tr></thead><tbody><tr><td><strong>U1</strong></td><td>Centre-ville → Campus Est</td><td>08:46</td><td>42%</td><td><span class="pill success">À l’heure</span></td></tr><tr><td><strong>U3</strong></td><td>Résidence Nord → Bibliothèque</td><td>08:50</td><td>32%</td><td><span class="pill success">Recommandé</span></td></tr><tr><td><strong>U5</strong></td><td>Campus Est → Restaurant U</td><td>09:04</td><td>81%</td><td><span class="pill warn">Chargé</span></td></tr><tr><td><strong>U8</strong></td><td>Parking Sud → Sciences</td><td>09:12</td><td>100%</td><td><span class="pill danger">Complet</span></td></tr></tbody></table></div></section>
+
+      <section class="page" id="history"><div class="card panel"><div class="card-head"><div class="title">Historique des trajets</div><button class="btn btn-secondary">Exporter</button></div><table class="table"><thead><tr><th>Date</th><th>Ligne</th><th>Trajet</th><th>Durée</th><th>Ticket</th></tr></thead><tbody><tr><td><strong>Aujourd’hui</strong></td><td>U3</td><td>Résidence Nord → Bibliothèque</td><td>11 min</td><td><span class="pill success">Validé</span></td></tr><tr><td>17 mai</td><td>U1</td><td>Campus Est → Centre-ville</td><td>23 min</td><td><span class="pill success">Validé</span></td></tr><tr><td>16 mai</td><td>U5</td><td>Bibliothèque → Restaurant U</td><td>9 min</td><td><span class="pill success">Validé</span></td></tr></tbody></table></div></section>
+
+      <section class="page" id="support"><div class="page-grid"><div class="card panel"><div class="title">Contacter le support</div><div class="form-grid" style="margin-top:15px"><div class="field"><label>Sujet</label><select><option>Retard de bus</option><option>Objet perdu</option><option>Problème ticket</option></select></div><div class="field"><label>Ligne concernée</label><select><option>U3</option><option>U1</option><option>U5</option></select></div><div class="field full"><label>Message</label><input style="height:96px" value="Le bus n'est pas passé à l'arrêt prévu."></div></div><button class="btn btn-primary" style="margin-top:18px;width:100%">Envoyer la demande</button></div><div class="card panel"><div class="title">Tickets support</div><div class="list" style="margin-top:14px"><div class="trip"><div class="notif-icon green">✓</div><div><div class="trip-line">Objet perdu</div><div class="trip-meta">Résolu hier</div></div></div><div class="trip"><div class="notif-icon orange">!</div><div><div class="trip-line">Retard U5</div><div class="trip-meta">En cours</div></div></div></div></div></div></section>
+
+      <section class="page" id="profile"><div class="page-grid"><div class="card panel"><div class="profile-head"><div class="large-avatar">YA</div><div><h2>Yanis Amrani</h2><p class="route-sub">Étudiant · Campus Est · ID STU-48291</p></div></div><div class="form-grid" style="margin-top:22px"><div class="field"><label>Email</label><input value="yanis.amrani@university.edu"></div><div class="field"><label>Téléphone</label><input value="+213 555 012 489"></div><div class="field"><label>Arrêt favori</label><input value="Résidence Nord"></div><div class="field"><label>Préférence</label><input value="Bus moins chargé"></div></div></div><div class="card panel"><div class="title">Score mobilité</div><div class="big-price">92%</div><p class="route-sub">Tu as évité 18 kg de CO₂ ce mois-ci.</p><div class="progress" style="--w:92%;margin-top:17px"><span></span></div></div></div></section>
+    </div>
+  </main>
+</div>
+<script>
+  const titles={dashboard:'Accueil étudiant',booking:'Réserver un trajet',tracking:'Suivi live',tickets:'Mes tickets',routes:'Lignes & horaires',history:'Historique',support:'Support étudiant',profile:'Profil'};
+  document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>{
+    const page=el.dataset.page;
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(page).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add('active');
+    document.getElementById('pageTitle').textContent=titles[page]||'UniTransit';
+  }));
+</script>
+</body>
+</html>

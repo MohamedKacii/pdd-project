@@ -21,7 +21,7 @@ namespace backend.Repositories
         public async Task<List<Incident>> GetAllAsync()
         {
             return await _context.Incidents
-                .Include(i => i.Trip).ThenInclude(t => t.Schedule).ThenInclude(s => s.Route)
+                .Include(i => i.Trip).ThenInclude(t => t.Affectation).ThenInclude(a => a.Route)
                 .Include(i => i.Reporter)
                 .OrderByDescending(i => i.Id).ToListAsync();
         }

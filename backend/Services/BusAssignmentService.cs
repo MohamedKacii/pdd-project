@@ -4,6 +4,8 @@ using backend.Repositories;
 
 namespace backend.Services
 {
+    // Kept for backward compat (old /api/bus-assignments endpoint)
+    // New code should use IAffectationService at /api/affectations
     public interface IBusAssignmentService
     {
         Task<List<BusAssignmentResponse>> GetAllAsync();
@@ -16,14 +18,14 @@ namespace backend.Services
 
     public class BusAssignmentService : IBusAssignmentService
     {
-        private readonly IBusAssignmentRepository _repo;
+        private readonly IAffectationRepository _repo;
         private readonly IBusRepository _busRepo;
 
-        public BusAssignmentService(IBusAssignmentRepository repo, IBusRepository busRepo)
+        public BusAssignmentService(IAffectationRepository repo, IBusRepository busRepo)
         { _repo = repo; _busRepo = busRepo; }
 
         public async Task<List<BusAssignmentResponse>> GetAllAsync() =>
-            (await _repo.GetAllAsync()).Select(MapToResponse).ToList();
+            (await _repo.GetAllAsync(false)).Select(MapToResponse).ToList();
 
         public async Task<BusAssignmentResponse?> GetByIdAsync(int id)
         {
@@ -33,30 +35,35 @@ namespace backend.Services
 
         public async Task<BusAssignmentResponse> CreateAsync(CreateBusAssignmentRequest req)
         {
-            // Business rule: bus HORS_SERVICE cannot be assigned
             var bus = await _busRepo.GetByIdAsync(req.BusId);
             if (bus == null) throw new KeyNotFoundException("Bus introuvable.");
             if (bus.Status == BusStatus.HORS_SERVICE)
                 throw new InvalidOperationException("Un bus HORS_SERVICE ne peut pas être affecté à une ligne.");
 
-            var assignment = new BusAssignment
+            // For legacy requests without DriverId/ScheduleId, default to 0
+            // (These should not be used — use /api/affectations instead)
+            var affectation = new Affectation
             {
-                BusId = req.BusId, RouteId = req.RouteId,
-                StartDate = req.StartDate, EndDate = req.EndDate, Status = BusAssignmentStatus.ACTIVE
+                BusId = req.BusId,
+                RouteId = req.RouteId,
+                DriverId = 0,    // legacy: must be set via new endpoint
+                ScheduleId = 0,  // legacy: must be set via new endpoint
+                StartDate = req.StartDate,
+                EndDate = req.EndDate,
+                IsArchived = false
             };
-            await _repo.CreateAsync(assignment);
-            var created = await _repo.GetByIdAsync(assignment.Id);
-            return MapToResponse(created!);
+            var created = await _repo.CreateAsync(affectation);
+            return MapToResponse(created);
         }
 
         public async Task<BusAssignmentResponse?> UpdateAsync(int id, UpdateBusAssignmentRequest req)
         {
             var a = await _repo.GetByIdAsync(id);
             if (a == null) return null;
-            if (!Enum.TryParse<BusAssignmentStatus>(req.Status, true, out var status))
-                throw new ArgumentException("Statut invalide.");
-            a.BusId = req.BusId; a.RouteId = req.RouteId;
-            a.StartDate = req.StartDate; a.EndDate = req.EndDate; a.Status = status;
+            a.BusId = req.BusId;
+            a.RouteId = req.RouteId;
+            a.StartDate = req.StartDate;
+            a.EndDate = req.EndDate;
             await _repo.UpdateAsync(a);
             return MapToResponse(a);
         }
@@ -64,13 +71,18 @@ namespace backend.Services
         public async Task<bool> DeleteAsync(int id) => await _repo.DeleteAsync(id);
 
         public async Task<List<BusAssignmentResponse>> GetByBusIdAsync(int busId) =>
-            (await _repo.GetByBusIdAsync(busId)).Select(MapToResponse).ToList();
+            (await _repo.GetByRouteIdAsync(busId)).Select(MapToResponse).ToList();
 
-        private static BusAssignmentResponse MapToResponse(BusAssignment a) => new()
+        private static BusAssignmentResponse MapToResponse(Affectation a) => new()
         {
-            Id = a.Id, BusId = a.BusId, BusLicensePlate = a.Bus?.LicensePlate ?? "",
-            RouteId = a.RouteId, RouteName = a.Route?.Name ?? "",
-            StartDate = a.StartDate, EndDate = a.EndDate, Status = a.Status.ToString()
+            Id = a.Id,
+            BusId = a.BusId,
+            BusLicensePlate = a.Bus?.LicensePlate ?? "",
+            RouteId = a.RouteId,
+            RouteName = a.Route?.Name ?? "",
+            StartDate = a.StartDate,
+            EndDate = a.EndDate ?? DateTime.MaxValue,
+            Status = a.IsArchived ? "ARCHIVED" : "ACTIVE"
         };
     }
 }

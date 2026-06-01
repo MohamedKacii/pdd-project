@@ -18,34 +18,27 @@ namespace backend.Repositories
     public class StudentSubscriptionRepository : IStudentSubscriptionRepository
     {
         private readonly AppDbContext _context;
+        public StudentSubscriptionRepository(AppDbContext context) { _context = context; }
 
-        public StudentSubscriptionRepository(AppDbContext context)
-        {
-            _context = context;
-        }
-
-        public async Task<List<StudentSubscription>> GetAllAsync()
-        {
-            return await _context.StudentSubscriptions
+        private IQueryable<StudentSubscription> WithIncludes() =>
+            _context.StudentSubscriptions
                 .Include(ss => ss.Student).ThenInclude(s => s.User)
-                .Include(ss => ss.Route)
-                .OrderByDescending(ss => ss.StartDate)
-                .ToListAsync();
-        }
+                .Include(ss => ss.Affectation).ThenInclude(a => a.Route)
+                .Include(ss => ss.Affectation).ThenInclude(a => a.Bus)
+                .Include(ss => ss.Affectation).ThenInclude(a => a.Driver).ThenInclude(d => d.User)
+                .Include(ss => ss.Affectation).ThenInclude(a => a.Schedule);
 
-        public async Task<StudentSubscription?> GetByIdAsync(int id)
-        {
-            return await _context.StudentSubscriptions
-                .Include(ss => ss.Student).ThenInclude(s => s.User)
-                .Include(ss => ss.Route)
-                .FirstOrDefaultAsync(ss => ss.Id == id);
-        }
+        public async Task<List<StudentSubscription>> GetAllAsync() =>
+            await WithIncludes().OrderByDescending(ss => ss.StartDate).ToListAsync();
+
+        public async Task<StudentSubscription?> GetByIdAsync(int id) =>
+            await WithIncludes().FirstOrDefaultAsync(ss => ss.Id == id);
 
         public async Task<StudentSubscription> CreateAsync(StudentSubscription subscription)
         {
             _context.StudentSubscriptions.Add(subscription);
             await _context.SaveChangesAsync();
-            return subscription;
+            return (await GetByIdAsync(subscription.Id))!;
         }
 
         public async Task<StudentSubscription> UpdateAsync(StudentSubscription subscription)
@@ -57,26 +50,21 @@ namespace backend.Repositories
 
         public async Task<bool> DeleteAsync(int id)
         {
-            var subscription = await _context.StudentSubscriptions.FindAsync(id);
-            if (subscription == null) return false;
-            _context.StudentSubscriptions.Remove(subscription);
+            var sub = await _context.StudentSubscriptions.FindAsync(id);
+            if (sub == null) return false;
+            _context.StudentSubscriptions.Remove(sub);
             await _context.SaveChangesAsync();
             return true;
         }
 
-        public async Task<List<StudentSubscription>> GetByStudentIdAsync(int studentId)
-        {
-            return await _context.StudentSubscriptions
-                .Include(ss => ss.Route)
+        public async Task<List<StudentSubscription>> GetByStudentIdAsync(int studentId) =>
+            await WithIncludes()
                 .Where(ss => ss.StudentId == studentId)
                 .OrderByDescending(ss => ss.StartDate)
                 .ToListAsync();
-        }
 
-        public async Task<StudentSubscription?> GetActiveByStudentIdAsync(int studentId)
-        {
-            return await _context.StudentSubscriptions
+        public async Task<StudentSubscription?> GetActiveByStudentIdAsync(int studentId) =>
+            await _context.StudentSubscriptions
                 .FirstOrDefaultAsync(ss => ss.StudentId == studentId && ss.IsActive);
-        }
     }
 }

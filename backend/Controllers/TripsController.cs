@@ -41,5 +41,9 @@ namespace backend.Controllers
 
         [HttpGet("{id}/incidents")]
         public async Task<IActionResult> GetIncidents(int id) => Ok(await _service.GetIncidentsAsync(id));
+
+        [HttpGet("by-affectation/{affectationId}")]
+        public async Task<IActionResult> GetByAffectation(int affectationId) =>
+            Ok(await _service.GetByAffectationIdAsync(affectationId));
     }
 }

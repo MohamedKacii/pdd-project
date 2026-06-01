@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniTransit — University Transportation Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0E0E10;
+  --bg2:#151518;
+  --card:#1B1B1F;
+  --card2:#212126;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.10);
+  --accent:#FF2B2B;
+  --accent2:#FF4D4D;
+  --accent-glow:rgba(255,43,43,0.15);
+  --accent-glow2:rgba(255,43,43,0.08);
+  --text:#F5F5F5;
+  --text2:#8E8E93;
+  --text3:#5A5A60;
+  --success:#8BC34A;
+  --success-bg:rgba(139,195,74,0.10);
+  --warning:#FFC857;
+  --warning-bg:rgba(255,200,87,0.10);
+  --danger:#FF5A5A;
+  --danger-bg:rgba(255,90,90,0.10);
+  --info:#4A9EFF;
+  --info-bg:rgba(74,158,255,0.10);
+  --sidebar:220px;
+  --radius:12px;
+  --radius-sm:8px;
+  --radius-lg:16px;
+  --shadow:0 4px 24px rgba(0,0,0,0.4);
+  --shadow-lg:0 8px 40px rgba(0,0,0,0.5);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;line-height:1.5;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+input,select{font-family:inherit;outline:none}
+a{text-decoration:none;color:inherit}
+
+/* LAYOUT */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;z-index:10}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.topbar{height:56px;min-height:56px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;z-index:5}
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-track{background:transparent}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* SIDEBAR */
+.sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 16px var(--accent-glow)}
+.logo-mark svg{width:18px;height:18px;fill:white}
+.logo-text{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-0.3px}
+.logo-sub{font-size:10px;color:var(--text2);font-weight:400}
+.sidebar-nav{flex:1;overflow-y:auto;padding:12px 12px;display:flex;flex-direction:column;gap:2px}
+.sidebar-nav::-webkit-scrollbar{display:none}
+.nav-section{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:12px 8px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;transition:all 0.15s;position:relative}
+.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text)}
+.nav-item.active{background:rgba(255,43,43,0.12);color:var(--accent)}
+.nav-item.active::before{content:'';position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:3px;height:20px;background:var(--accent);border-radius:0 2px 2px 0}
+.nav-icon{width:18px;height:18px;opacity:0.8;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--accent);color:white;font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px;min-width:18px;text-align:center}
+.nav-badge.warning{background:var(--warning);color:#1A1200}
+.sidebar-footer{padding:12px;border-top:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--radius-sm);background:rgba(255,255,255,0.03);cursor:pointer;transition:background 0.15s}
+.user-card:hover{background:rgba(255,255,255,0.06)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#FF2B2B,#FF6B6B);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0}
+.user-name{font-size:12px;font-weight:600;color:var(--text)}
+.user-role{font-size:10px;color:var(--text2)}
+
+/* TOPBAR */
+.topbar-title{font-size:15px;font-weight:600;color:var(--text)}
+.topbar-breadcrumb{font-size:12px;color:var(--text2)}
+.topbar-search{flex:1;max-width:360px;position:relative}
+.topbar-search input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px 7px 36px;font-size:13px;color:var(--text);transition:border-color 0.15s}
+.topbar-search input:focus{border-color:var(--border2)}
+.topbar-search input::placeholder{color:var(--text3)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:0.4}
+.topbar-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.icon-btn{width:34px;height:34px;border-radius:var(--radius-sm);background:transparent;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text2);transition:all 0.15s;position:relative}
+.icon-btn:hover{background:rgba(255,255,255,0.04);color:var(--text);border-color:var(--border2)}
+.notif-dot{position:absolute;top:7px;right:7px;width:6px;height:6px;background:var(--accent);border-radius:50%;border:1px solid var(--bg2)}
+.date-chip{font-size:12px;color:var(--text2);background:var(--bg);border:1px solid var(--border);padding:5px 12px;border-radius:var(--radius-sm)}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-sm{padding:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;color:var(--text)}
+.card-sub{font-size:11px;color:var(--text2);margin-top:1px}
+.card-action{font-size:12px;color:var(--accent);cursor:pointer;font-weight:500;transition:opacity 0.15s}
+.card-action:hover{opacity:0.8}
+
+/* GRID */
+.grid{display:grid;gap:16px}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-70-30{grid-template-columns:1fr 340px}
+.grid-60-40{grid-template-columns:1fr 300px}
+
+/* KPI CARDS */
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;transition:border-color 0.2s}
+.kpi-card:hover{border-color:var(--border2)}
+.kpi-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.02) 0%,transparent 60%);pointer-events:none}
+.kpi-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.kpi-value{font-size:26px;font-weight:700;color:var(--text);letter-spacing:-0.5px;line-height:1.1}
+.kpi-label{font-size:12px;color:var(--text2);margin-top:4px;font-weight:500}
+.kpi-change{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;font-weight:600}
+.kpi-change.up{color:var(--success)}
+.kpi-change.down{color:var(--danger)}
+.kpi-change.neutral{color:var(--text2)}
+.kpi-sparkline{margin-top:10px;opacity:0.6}
+
+/* MAP SECTION */
+.map-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;position:relative}
+.map-canvas{height:280px;background:#0D1117;position:relative;overflow:hidden}
+.map-overlay{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(14,14,16,0.6) 100%)}
+.map-route{position:absolute;stroke:#FF2B2B;fill:none;opacity:0.6}
+.map-marker{position:absolute;transform:translate(-50%,-50%)}
+.marker-dot{width:10px;height:10px;background:var(--accent);border-radius:50%;border:2px solid rgba(255,43,43,0.3);position:relative}
+.marker-dot.pulse::after{content:'';position:absolute;inset:-5px;background:rgba(255,43,43,0.3);border-radius:50%;animation:pulse 2s ease-out infinite}
+.marker-dot.green{background:var(--success);border-color:rgba(139,195,74,0.3)}
+.marker-dot.green::after{background:rgba(139,195,74,0.3)}
+.marker-dot.warning{background:var(--warning);border-color:rgba(255,200,87,0.3)}
+.map-info-bar{padding:14px 20px;border-top:1px solid var(--border);display:flex;align-items:center;gap:20px;background:var(--card)}
+.map-stat{display:flex;align-items:center;gap:8px;font-size:12px}
+.map-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* TABLES */
+.table-wrap{overflow-x:auto}
+.table-wrap::-webkit-scrollbar{height:3px}
+.table-wrap::-webkit-scrollbar-thumb{background:var(--border2)}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;padding:10px 16px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--card);text-align:left}
+tbody tr{border-bottom:1px solid rgba(255,255,255,0.03);transition:background 0.1s}
+tbody tr:hover{background:rgba(255,255,255,0.02)}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:11px 16px;font-size:13px;color:var(--text2);vertical-align:middle}
+.td-main{color:var(--text)!important;font-weight:500}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.badge.success{background:var(--success-bg);color:var(--success)}
+.badge.warning{background:var(--warning-bg);color:var(--warning)}
+.badge.danger{background:var(--danger-bg);color:var(--danger)}
+.badge.info{background:var(--info-bg);color:var(--info)}
+.badge.neutral{background:rgba(255,255,255,0.05);color:var(--text2)}
+
+/* PROGRESS */
+.progress-bar{height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width 0.3s}
+.progress-fill.red{background:var(--accent)}
+.progress-fill.green{background:var(--success)}
+.progress-fill.yellow{background:var(--warning)}
+.progress-fill.blue{background:var(--info)}
+
+
+/* PREMIUM TRANSPORT ICONS */
+.vehicle-icon{display:inline-flex;align-items:center;justify-content:center;color:currentColor;vertical-align:-2px}
+.vehicle-icon svg{display:block;filter:drop-shadow(0 0 8px rgba(255,43,43,.26))}
+.vehicle-icon.badge-carrier{width:40px;height:40px;border-radius:10px;background:rgba(255,43,43,.11);color:#ff3b3b;border:1px solid rgba(255,43,43,.18);box-shadow:inset 0 0 22px rgba(255,43,43,.04)}
+.vehicle-icon.small svg{width:15px;height:15px}
+.vehicle-icon.medium svg{width:20px;height:20px}
+.vehicle-icon.large svg{width:24px;height:24px}
+.map-bus-symbol{filter:drop-shadow(0 0 10px rgba(255,255,255,.34))}
+
+/* AVATAR */
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;flex-shrink:0}
+.av-32{width:32px;height:32px;font-size:12px}
+.av-28{width:28px;height:28px;font-size:11px}
+
+/* CHIPS/FILTERS */
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-chip{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;transition:all 0.15s}
+.filter-chip:hover{border-color:var(--border2);color:var(--text)}
+.filter-chip.active{background:rgba(255,43,43,0.12);border-color:rgba(255,43,43,0.3);color:var(--accent)}
+.btn{padding:8px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;transition:all 0.15s;cursor:pointer}
+.btn-primary{background:var(--accent);color:white;border:1px solid transparent}
+.btn-primary:hover{background:#E52525;box-shadow:0 0 20px var(--accent-glow)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);background:rgba(255,255,255,0.03)}
+.btn-sm{padding:5px 12px;font-size:12px}
+
+/* ALERTS */
+.alert{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid}
+.alert.danger{background:var(--danger-bg);border-color:rgba(255,90,90,0.2);color:var(--danger)}
+.alert.warning{background:var(--warning-bg);border-color:rgba(255,200,87,0.2);color:var(--warning)}
+.alert.info{background:var(--info-bg);border-color:rgba(74,158,255,0.2);color:var(--info)}
+.alert-content{flex:1}
+.alert-title{font-size:12px;font-weight:600;margin-bottom:2px}
+.alert-desc{font-size:11px;opacity:0.8;line-height:1.4}
+.alert-time{font-size:10px;opacity:0.6;margin-top:4px}
+
+/* TRIP ITEM */
+.trip-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.trip-item:last-child{border-bottom:none;padding-bottom:0}
+.trip-route{flex:1;min-width:0}
+.trip-route-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-route-meta{font-size:11px;color:var(--text2);margin-top:2px}
+.trip-progress-wrap{width:100px;flex-shrink:0}
+.trip-progress-label{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:4px}
+
+/* SPARKLINE */
+.sparkline-bar{display:flex;align-items:flex-end;gap:3px;height:32px}
+.spark-b{width:6px;border-radius:2px;background:rgba(255,43,43,0.3);transition:background 0.15s}
+.spark-b.active{background:var(--accent)}
+
+/* CHART BARS */
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:80px;padding-top:10px}
+.chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chart-bar{width:100%;border-radius:3px 3px 0 0;transition:height 0.3s}
+.chart-bar-label{font-size:9px;color:var(--text3)}
+
+/* SCHEDULE CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border)}
+.cal-header{text-align:center;font-size:10px;font-weight:600;color:var(--text3);padding:8px 4px;background:var(--card);text-transform:uppercase;letter-spacing:0.5px}
+.cal-day{background:var(--card);padding:6px;min-height:80px;position:relative}
+.cal-day.other-month .cal-day-num{opacity:0.3}
+.cal-day.today{background:rgba(255,43,43,0.05)}
+.cal-day.today .cal-day-num{background:var(--accent);color:white;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700}
+.cal-day-num{font-size:12px;color:var(--text2);font-weight:500;margin-bottom:4px}
+.cal-event{font-size:10px;padding:2px 5px;border-radius:3px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-event.red{background:rgba(255,43,43,0.2);color:#FF7070}
+.cal-event.green{background:rgba(139,195,74,0.2);color:#A8D86B}
+.cal-event.blue{background:rgba(74,158,255,0.2);color:#7AC0FF}
+.cal-event.yellow{background:rgba(255,200,87,0.2);color:#FFD070}
+
+/* ANIMATIONS */
+@keyframes pulse{0%{transform:scale(1);opacity:0.7}100%{transform:scale(2.5);opacity:0}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page{animation:fadeIn 0.2s ease}
+
+
+
+/* PREMIUM MOTION LAYER — added for TranGo-style dark SaaS feel */
+:root{
+  --ease-premium:cubic-bezier(.22,1,.36,1);
+  --ease-soft:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-reduced-motion: no-preference){
+  .sidebar{animation:sidebarEnter .55s var(--ease-premium) both}
+  .topbar{animation:topbarEnter .5s var(--ease-premium) both .06s}
+  .sidebar-logo,.sidebar-footer{animation:fadeSlide .5s var(--ease-premium) both}
+  .nav-section,.nav-item{animation:fadeSlide .46s var(--ease-premium) both;animation-delay:calc(var(--i,0)*35ms)}
+  .page{animation:pageEnter .42s var(--ease-premium) both}
+  .card,.kpi-card,.map-section{animation:cardReveal .52s var(--ease-premium) both;animation-delay:calc(var(--stagger,0)*55ms);will-change:transform,opacity}
+  .card:hover,.kpi-card:hover,.map-section:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(0,0,0,.42);border-color:rgba(255,255,255,.12)}
+  .btn,.icon-btn,.filter-chip,.user-card,.nav-item{will-change:transform,background-color,border-color;transition:transform .2s var(--ease-soft),background .2s var(--ease-soft),border-color .2s var(--ease-soft),color .2s var(--ease-soft),box-shadow .2s var(--ease-soft)}
+  .btn:hover,.filter-chip:hover,.icon-btn:hover,.user-card:hover{transform:translateY(-1px)}
+  .btn:active,.icon-btn:active,.filter-chip:active,.nav-item:active{transform:scale(.97)}
+  .nav-item:hover{transform:translateX(3px)}
+  .nav-item.active{box-shadow:inset 0 0 0 1px rgba(255,43,43,.08),0 0 26px rgba(255,43,43,.06)}
+  .logo-mark{animation:logoPulse 3s ease-in-out infinite}
+  .notif-dot{animation:notifPulse 1.8s ease-in-out infinite}
+  tbody tr{animation:rowIn .42s var(--ease-premium) both;animation-delay:calc(var(--row,0)*35ms)}
+  .badge.danger,.nav-badge{animation:badgePulse 2.4s ease-in-out infinite}
+  .progress-fill{width:0!important;animation:progressGrow .9s var(--ease-premium) forwards;animation-delay:calc(.12s + var(--stagger,0)*45ms)}
+  .chart-bar,.spark-b{transform-origin:bottom;animation:barGrow .8s var(--ease-premium) both;animation-delay:calc(var(--stagger,0)*45ms)}
+  .map-section path[stroke='#FF2B2B'],.map-section path[stroke='#4A9EFF'],.map-section path[stroke='#8BC34A']{stroke-dasharray:9 7;animation:routeFlow 2.5s linear infinite}
+  .map-section g circle:first-child{animation:mapGlow 2.4s ease-in-out infinite}
+  .alert,.trip-item{animation:fadeSlide .45s var(--ease-premium) both;animation-delay:calc(var(--stagger,0)*45ms)}
+  .topbar-search input:focus{box-shadow:0 0 0 3px rgba(255,43,43,.08),0 0 28px rgba(255,43,43,.06);border-color:rgba(255,43,43,.28)}
+  .kpi-value{animation:numberPop .52s var(--ease-premium) both .12s}
+  .cal-day{transition:transform .18s var(--ease-soft),background .18s var(--ease-soft)}
+  .cal-day:hover{transform:translateY(-2px);background:rgba(255,255,255,.035)}
+}
+@keyframes sidebarEnter{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
+@keyframes topbarEnter{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pageEnter{from{opacity:0;transform:translateY(14px) scale(.995);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes cardReveal{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes progressGrow{to{width:var(--target-width,0%)}}
+@keyframes barGrow{from{transform:scaleY(0);opacity:.35}to{transform:scaleY(1);opacity:1}}
+@keyframes routeFlow{to{stroke-dashoffset:-32}}
+@keyframes mapGlow{0%,100%{opacity:.65;transform:scale(1)}50%{opacity:1;transform:scale(1.18)}}
+@keyframes badgePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,43,43,0)}50%{box-shadow:0 0 0 4px rgba(255,43,43,.06)}}
+@keyframes notifPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,43,43,.55)}50%{box-shadow:0 0 0 5px rgba(255,43,43,0)}}
+@keyframes logoPulse{0%,100%{box-shadow:0 0 16px var(--accent-glow)}50%{box-shadow:0 0 28px rgba(255,43,43,.28)}}
+@keyframes numberPop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+
+.local-map::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 35%,rgba(0,0,0,.22));pointer-events:none;z-index:1}
+.local-map .route-path.main-line{stroke-width:2.8;opacity:.98}
+.local-map .route-west{stroke:#ff5757;opacity:.82}.local-map .route-east{stroke:#ff2b2b;opacity:.78}.local-map .route-south{stroke:#ff6b6b;opacity:.72}.local-map .route-central{stroke:#ff4242;opacity:.72}.local-map .route-blida{stroke:#ff2b2b;opacity:.68}
+.local-station.major .station-ring{stroke-width:2.4;opacity:.82;filter:drop-shadow(0 0 10px rgba(255,43,43,.9))}
+.city-label.focus{font-size:12px;fill:#fff;letter-spacing:-.15px}
+.map-route-pills{position:absolute;left:22px;bottom:16px;display:flex;gap:7px;z-index:3}
+.map-route-pills span{font-size:10px;font-weight:800;color:#d8d8dc;background:rgba(14,14,16,.66);border:1px solid rgba(255,255,255,.08);padding:5px 8px;border-radius:999px;backdrop-filter:blur(8px)}
+.moving-bus{filter:drop-shadow(0 0 13px rgba(255,43,43,.9))}
+.bus-line-1{animation:moveLine1 8.8s linear infinite}.bus-line-2{animation:moveLine2 9.7s linear infinite}.bus-line-3{animation:moveLine3 11s linear infinite}.bus-pin.fixed{animation:softFloat 2.8s ease-in-out infinite}
+@keyframes moveLine1{0%{transform:translate(610px,88px)}20%{transform:translate(552px,106px)}38%{transform:translate(498px,126px)}55%{transform:translate(435px,148px)}74%{transform:translate(360px,168px)}88%{transform:translate(286px,184px)}100%{transform:translate(186px,198px)}}
+@keyframes moveLine2{0%{transform:translate(610px,88px)}18%{transform:translate(700px,86px)}38%{transform:translate(775px,92px)}62%{transform:translate(870px,109px)}82%{transform:translate(950px,123px)}100%{transform:translate(1035px,138px)}}
+@keyframes moveLine3{0%{transform:translate(610px,88px)}22%{transform:translate(652px,109px)}42%{transform:translate(690px,139px)}66%{transform:translate(730px,174px)}100%{transform:translate(770px,208px)}}
+
+/* RESPONSIVE */
+@media(max-width:1200px){.grid-4{grid-template-columns:repeat(2,1fr)}}
+
+
+/* TRAN-GO INSPIRED DASHBOARD UPDATE */
+.trango-dashboard{display:flex;flex-direction:column;gap:14px;animation:pageReveal .45s ease-out both}
+.trango-map-card{height:250px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#111;overflow:hidden;position:relative;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.algiers-map{position:absolute;inset:0;background:radial-gradient(circle at 48% 35%,rgba(255,43,43,.12),transparent 22%),linear-gradient(180deg,#101013 0%,#0b0b0d 100%)}
+.algiers-map svg{position:absolute;inset:0;width:100%;height:100%}
+.map-title-pill{position:absolute;top:18px;left:22px;display:flex;align-items:center;gap:9px;padding:7px 12px;border-radius:999px;background:rgba(14,14,16,.74);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px);font-size:12px;font-weight:700;color:#fff;z-index:3}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#49d66b;box-shadow:0 0 14px rgba(73,214,107,.9);animation:stationPulse 1.8s infinite}
+.map-controls{position:absolute;right:18px;bottom:18px;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;background:rgba(14,14,16,.7);backdrop-filter:blur(10px);z-index:3}
+.map-controls button{width:38px;height:34px;background:transparent;color:#fff;border-bottom:1px solid rgba(255,255,255,.08);font-size:18px}.map-controls button:last-child{border-bottom:none}
+.city-label{fill:#f7f7f7;font-size:12px;font-weight:700;paint-order:stroke;stroke:#050505;stroke-width:3px;stroke-linejoin:round}.city-label.small{font-size:10px;fill:#c9c9c9}.route-path{fill:none;stroke:#ff2b2b;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:7 7;filter:drop-shadow(0 0 7px rgba(255,43,43,.85));animation:dashFlow 6s linear infinite}.route-path.secondary{stroke-width:1.6;opacity:.72;animation-duration:8s}.route-path.dim{stroke:#ffffff;opacity:.12;stroke-width:1.2;stroke-dasharray:none;filter:none;animation:none}.station-core{fill:#ff2b2b;stroke:rgba(255,255,255,.72);stroke-width:1.5;filter:drop-shadow(0 0 8px rgba(255,43,43,.95))}.station-ring{fill:none;stroke:#ff2b2b;stroke-width:2;opacity:.55;transform-origin:center;animation:stationPulse 2.15s ease-out infinite}.station-ring.delay{animation-delay:.55s}.station-white{fill:#f4f4f4;filter:drop-shadow(0 0 7px rgba(255,255,255,.65))}.bus-pin{animation:softFloat 2.8s ease-in-out infinite;transform-origin:center}.bus-pin-bg{fill:#ff2b2b;filter:drop-shadow(0 0 13px rgba(255,43,43,.9))}.trango-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.trango-left{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trango-card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.018));border:1px solid rgba(255,255,255,.075);border-radius:12px;box-shadow:0 14px 45px rgba(0,0,0,.22);position:relative;overflow:hidden;animation:cardReveal .55s ease-out both}.trango-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 100% 0%,rgba(255,43,43,.075),transparent 32%);pointer-events:none}.trango-card.big{grid-column:span 2;padding:20px}.trango-card.metric{min-height:132px;padding:18px 18px}.trango-card.wide{padding:20px}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;position:relative;z-index:1}.section-title{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:800;letter-spacing:-.4px}.red-caret{color:#ff2b2b;font-size:14px}.gear{opacity:.55}.transport-stats{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:0;margin-bottom:18px;position:relative;z-index:1}.transport-stat{padding-right:18px;border-right:1px solid rgba(255,255,255,.06)}.transport-stat:last-child{border-right:0;padding-left:18px}.stat-number{font-size:31px;font-weight:800;letter-spacing:-1px;line-height:1}.stat-number .accent{color:#ff2b2b}.stat-caption{font-size:12px;color:#929296;margin-top:6px}.stat-icon{float:right;color:#aaa;margin-top:5px;opacity:.8}.trango-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;z-index:1}.trango-btn{height:40px;border-radius:7px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075);color:#fff;font-size:12px;font-weight:800;letter-spacing:.2px;transition:.2s}.trango-btn:hover{background:rgba(255,43,43,.15);border-color:rgba(255,43,43,.32);transform:translateY(-1px)}.big-percent{font-size:34px;font-weight:900;color:#ff3b3b;letter-spacing:-1.2px}.big-percent span{font-size:17px;font-weight:700}.metric-label{font-size:12px;color:#dedede;margin-top:5px}.metric-sub{font-size:11px;color:#7e7e83;margin-top:8px}.spark-red{position:absolute;right:15px;bottom:9px;width:110px;height:58px;opacity:.65}.donut{position:absolute;right:25px;top:32px;width:82px;height:82px;border-radius:50%;background:conic-gradient(#ff2b2b 0 72%,rgba(255,255,255,.08) 72% 100%);box-shadow:0 0 24px rgba(255,43,43,.15);animation:donutIn 1.1s ease-out both}.donut::after{content:"";position:absolute;inset:18px;background:#1b1b1f;border-radius:50%}.trip-list{display:flex;flex-direction:column;gap:15px;position:relative;z-index:1}.trip-row{display:grid;grid-template-columns:78px 20px 1fr 88px 100px;align-items:center;gap:10px;animation:rowReveal .5s ease-out both}.trip-row:nth-child(2){animation-delay:.06s}.trip-row:nth-child(3){animation-delay:.12s}.trip-row:nth-child(4){animation-delay:.18s}.trip-row:nth-child(5){animation-delay:.24s}.trip-from{font-size:12px;font-weight:800;color:#fff}.trip-arrow{color:#ff2b2b;font-weight:900}.trip-to{font-size:13px;font-weight:700;color:#f4f4f4}.trip-line{font-size:11px;color:#a4a4a8;margin-bottom:5px}.trip-time{text-align:right;font-size:11px;color:#b9b9bd;line-height:1.35}.trip-progress{height:4px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}.trip-progress span{display:block;height:100%;background:#ff2b2b;border-radius:999px;animation:progressGrow 1.2s ease-out both}.attention-table,.notif-list{position:relative;z-index:1}.attention-table table{width:100%}.attention-table th{background:transparent;font-size:11px;color:#8f8f95;font-weight:600;text-transform:none;letter-spacing:0;border-bottom:1px solid rgba(255,255,255,.07);padding:8px 6px}.attention-table td{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}.priority-badge{padding:4px 9px;border-radius:6px;font-size:11px;font-weight:700}.priority-badge.high{background:rgba(255,43,43,.16);color:#ff5a5a}.priority-badge.mid{background:rgba(255,200,87,.15);color:#ffc857}.priority-badge.low{background:rgba(139,195,74,.14);color:#8bc34a}.priority-badge.success{background:rgba(139,195,74,.14);color:#8bc34a}.priority-badge.danger{background:rgba(255,43,43,.16);color:#ff5a5a}.priority-badge.warning{background:rgba(255,200,87,.15);color:#ffc857}.notif-icon.green{background:#2f9e44;box-shadow:0 0 18px rgba(139,195,74,.35)}.notif-dot{width:7px;height:7px;border-radius:50%}.notif-dot.green{background:#8bc34a;box-shadow:0 0 10px rgba(139,195,74,.75)}.notif-dot.red{background:#ff2b2b;box-shadow:0 0 10px rgba(255,43,43,.8)}.notif-dot.blue{background:#3182e8;box-shadow:0 0 10px rgba(49,130,232,.75)}.stat-number .success{color:#8bc34a}.stat-number .warning{color:#ffc857}.stat-number .danger{color:#ff5a5a}.spark-green path:first-child{stroke:#8bc34a!important}.spark-green path:last-child{stroke:rgba(139,195,74,.35)!important}.donut.success{background:conic-gradient(#8bc34a 0 72%,rgba(255,255,255,.08) 72% 100%);box-shadow:0 0 24px rgba(139,195,74,.15)}.notif-item{display:grid;grid-template-columns:43px 1fr auto 7px;gap:12px;align-items:center;margin-bottom:18px;animation:rowReveal .5s ease both}.notif-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;color:white;box-shadow:0 0 18px rgba(255,43,43,.28)}.notif-icon.red{background:#ff2b2b}.notif-icon.orange{background:#f6a12a}.notif-icon.blue{background:#3182e8}.notif-title{font-weight:800;font-size:13px}.notif-desc{font-size:11px;color:#999;margin-top:3px}.notif-time{font-size:11px;color:#999}.notif-dot-red{width:7px;height:7px;border-radius:50%;background:#ff2b2b;box-shadow:0 0 10px rgba(255,43,43,.8)}.full-btn{width:100%;height:37px;border-radius:7px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.05);color:#fff;font-size:12px;font-weight:900;margin-top:10px}.glow-badge{display:inline-flex;min-width:21px;height:21px;border-radius:999px;background:#ff2b2b;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800;box-shadow:0 0 12px rgba(255,43,43,.4)}
+@keyframes dashFlow{to{stroke-dashoffset:-120}}
+@keyframes stationPulse{0%{transform:scale(1);opacity:.72}100%{transform:scale(2.6);opacity:0}}
+@keyframes softFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes cardReveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rowReveal{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes progressGrow{from{width:0}to{width:var(--w)}}
+@keyframes donutIn{from{transform:rotate(-90deg) scale(.9);opacity:0}to{transform:rotate(0) scale(1);opacity:1}}
+@keyframes pageReveal{from{opacity:0}to{opacity:1}}
+@media(max-width:1100px){.trango-layout{grid-template-columns:1fr}.trango-left{grid-template-columns:1fr}.trango-card.big{grid-column:span 1}.trip-row{grid-template-columns:60px 18px 1fr}.trip-time,.trip-row .trip-progress-wrap{display:none}}
+
+
+
+/* ─── FINAL POLISH: CLEAN DASHBOARD LAYOUT ───────────────────────── */
+.content{padding:18px 20px 22px;background:radial-gradient(circle at 55% -10%,rgba(255,43,43,.075),transparent 28%),var(--bg)}
+.topbar{height:64px;min-height:64px;padding:0 26px;background:rgba(12,12,14,.96);backdrop-filter:blur(14px)}
+.topbar-title{font-size:25px;font-weight:800;letter-spacing:-.9px}.topbar-breadcrumb{display:none}.topbar-search{max-width:330px;margin-left:auto}.date-chip{height:36px;display:flex;align-items:center;font-weight:600;color:#e8e8ea;background:rgba(255,255,255,.045)}
+.sidebar{background:linear-gradient(180deg,#101011 0%,#0b0b0c 100%)}.sidebar-logo{padding:21px 16px 20px;gap:12px}.logo-mark{width:44px;height:44px;border-radius:9px}.logo-text{font-size:20px;letter-spacing:-.8px}.logo-sub{font-size:10px;margin-top:1px}.sidebar-nav{padding:14px 10px;gap:6px}.nav-section{display:none}.nav-item{height:48px;padding:0 12px;border-radius:10px;font-size:14px;gap:12px}.nav-item.active{background:linear-gradient(90deg,rgba(255,43,43,.16),rgba(255,255,255,.055));color:#fff}.nav-item.active::before{left:-10px;height:32px;border-radius:0 8px 8px 0}.nav-badge{box-shadow:0 0 14px rgba(255,43,43,.35)}
+.trango-dashboard.final-clean{gap:14px}.trango-map-card.final-map{height:288px;border-radius:10px;background:#07090c;border:1px solid rgba(255,255,255,.085);box-shadow:0 22px 70px rgba(0,0,0,.42);overflow:hidden}.algiers-map svg{height:100%;width:100%;display:block}.map-heading{position:absolute;left:20px;top:16px;display:flex;align-items:center;gap:12px;z-index:5}.map-heading-title{font-size:13px;font-weight:800;color:#fff}.live-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;background:rgba(69,218,87,.12);color:#59e36c;font-size:11px;font-weight:800}.live-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:#4bd65d;box-shadow:0 0 10px #4bd65d}.map-full-btn{position:absolute;right:15px;top:14px;height:33px;border-radius:7px;padding:0 13px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:800;z-index:5}.map-legend{position:absolute;left:20px;bottom:17px;display:flex;gap:18px;z-index:5}.legend-item{display:flex;align-items:center;gap:7px;font-size:11px;color:#d9d9dc;font-weight:700}.legend-dot{width:7px;height:7px;border-radius:50%}.legend-dot.green{background:#55d85f;box-shadow:0 0 10px rgba(85,216,95,.9)}.legend-dot.orange{background:#f6a12a;box-shadow:0 0 10px rgba(246,161,42,.75)}.legend-dot.red{background:#ff3b3b;box-shadow:0 0 10px rgba(255,59,59,.85)}.legend-dot.gray{background:#d7d7d7}.map-controls{right:14px;bottom:18px;top:auto}.map-controls button{width:34px;height:34px;background:rgba(10,10,11,.72);border-color:rgba(255,255,255,.08)}
+.final-grid-top{display:grid;grid-template-columns:1.16fr .78fr .95fr;gap:14px;align-items:stretch}.final-info-card{padding:19px 20px}.section-head{margin-bottom:17px}.section-title{font-size:17px;letter-spacing:-.45px}.info-mini{opacity:.62}.transport-stats.clean{grid-template-columns:1fr 1fr 1fr;margin-bottom:17px}.transport-stats.clean .transport-stat{padding:0 18px 0 0}.transport-stats.clean .transport-stat:not(:last-child){border-right:1px solid rgba(255,255,255,.075)}.transport-stats.clean .transport-stat+ .transport-stat{padding-left:18px}.stat-number{font-size:30px}.stat-number .success{color:#55d85f}.stat-number .warning{color:#f6a12a}.stat-number .danger{color:#ff3b3b}.stat-caption.clean{display:flex;align-items:center;gap:8px;color:#d7d7da;font-size:12px;margin-top:8px}.stat-sub{font-size:11px;color:#85858b;margin-top:6px}.stat-svg{width:18px;height:18px;display:inline-flex}.trango-buttons.clean{gap:10px}.trango-btn.clean{height:42px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;background:rgba(255,255,255,.04)}
+.final-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.final-metrics .trango-card.metric{min-height:100%;padding:19px 18px}.final-metrics .big-percent{font-size:35px}.spark-green{position:absolute;right:14px;bottom:13px;width:100px;height:56px;opacity:.78}.spark-green path:first-child{stroke:#55d85f!important}.spark-green path:last-child{stroke:rgba(85,216,95,.35)!important}.donut.blue{background:conic-gradient(#338df6 0 72%,rgba(255,255,255,.08) 72% 100%);box-shadow:0 0 24px rgba(51,141,246,.18)}
+.final-trips{padding:20px}.final-trip-list{display:flex;flex-direction:column;gap:15px}.final-trip-row{display:grid;grid-template-columns:22px 50px 16px 1fr 78px 122px 74px;gap:10px;align-items:center}.final-trip-row .trip-from{font-size:12px}.final-trip-row .trip-to{font-size:12px}.trip-bus-green{width:17px;height:17px;color:#55d85f;filter:drop-shadow(0 0 8px rgba(85,216,95,.7))}.final-trip-row .trip-progress-wrap{width:100%}.trip-time-clean{text-align:right;font-size:12px;color:#f4f4f4}.trip-time-clean span{font-size:10px;color:#9d9da3}.eta{font-size:11px;font-weight:900;text-align:right}.eta.green{color:#55d85f}.eta.orange{color:#f6a12a}.eta.white{color:#fff}.final-trip-row .trip-progress span{background:#ff3030}.full-btn.clean{height:38px;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px}
+.final-bottom{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}.attention-table.clean th,.attention-table.clean td{padding:9px 8px}.attention-table.clean td:first-child{display:flex;align-items:center;gap:9px;color:#e8e8ea}.attention-icon{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}.priority-badge.normal{background:rgba(51,141,246,.16);color:#4a9eff}.priority-badge.expired{background:rgba(255,255,255,.07);color:#b8b8be}.row-menu{color:#808086;font-size:20px;letter-spacing:1px}.notif-list.clean{display:flex;flex-direction:column;gap:19px}.notif-list.clean .notif-item{margin:0;grid-template-columns:46px 1fr auto 8px;gap:14px}.notif-list.clean .notif-icon{width:46px;height:46px}.notif-icon.orange{background:#f6a12a;box-shadow:0 0 20px rgba(246,161,42,.35)}.notif-dot.orange{background:#f6a12a;box-shadow:0 0 10px rgba(246,161,42,.75)}.notif-title{font-size:14px}.notif-desc{font-size:12px}.notif-time{font-size:12px;white-space:nowrap}.notif-dot{align-self:center}.trango-card{transition:transform .22s ease,border-color .22s ease,background .22s ease}.trango-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.048),rgba(255,255,255,.022))}
+.alger-label{fill:#fff;font-size:12px;font-weight:800;paint-order:stroke;stroke:#030405;stroke-width:4px;stroke-linejoin:round}.alger-label.small{font-size:10.5px;fill:#d2d2d4}.alger-label.dim{fill:#bfc0c2}.local-road{stroke:rgba(255,255,255,.07);stroke-width:4;fill:none;stroke-linecap:round}.local-road.thin{stroke-width:1.3;opacity:.7}.active-route{fill:none;stroke:#ff3434;stroke-width:2.1;stroke-dasharray:7 6;stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(255,52,52,.75));animation:dashFlow 5.5s linear infinite}.active-route.green{stroke:#55d85f;filter:drop-shadow(0 0 7px rgba(85,216,95,.75))}.active-route.orange{stroke:#f6a12a;filter:drop-shadow(0 0 7px rgba(246,161,42,.75))}.station-halo{animation:stationPulse 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}.marker-bubble{filter:drop-shadow(0 0 14px rgba(0,0,0,.65));animation:softFloat 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.marker-bubble.green circle{fill:#2f9e44}.marker-bubble.red circle{fill:#ff2b2b}.marker-bubble.orange circle{fill:#f6a12a}.marker-bubble.dark circle{fill:#181a1f}.marker-bubble.green .halo{fill:rgba(85,216,95,.18)}.marker-bubble.red .halo{fill:rgba(255,43,43,.17)}.marker-bubble.orange .halo{fill:rgba(246,161,42,.17)}
+@media(max-width:1250px){.final-grid-top{grid-template-columns:1fr}.final-bottom{grid-template-columns:1fr}.final-metrics{grid-template-columns:1fr 1fr}.final-trip-row{grid-template-columns:22px 50px 16px 1fr 65px}.final-trip-row .trip-progress-wrap,.eta{display:none}}
+
+
+
+/* ─────────────────────────────────────────────────────────────
+   WOW UI PASS — glassmorphism, premium purple glow, micro-motion
+   UI/animation only. No backend logic changed.
+───────────────────────────────────────────────────────────── */
+:root{
+  --bg:#070812;
+  --bg2:rgba(13,14,26,.78);
+  --card:rgba(25,25,42,.66);
+  --card2:rgba(31,30,54,.72);
+  --border:rgba(255,255,255,.095);
+  --border2:rgba(255,255,255,.18);
+  --accent:#b95cff;
+  --accent2:#7c4dff;
+  --accent3:#47d7ff;
+  --accent-glow:rgba(185,92,255,.32);
+  --accent-glow2:rgba(124,77,255,.18);
+  --success:#6dff9c;
+  --warning:#ffd166;
+  --danger:#ff5f86;
+  --info:#55c7ff;
+  --shadow:0 16px 60px rgba(0,0,0,.38);
+  --shadow-lg:0 30px 90px rgba(0,0,0,.52);
+}
+html,body{background:var(--bg);}
+body::before,
+body::after{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;}
+body::before{background:
+  radial-gradient(circle at 18% 8%,rgba(185,92,255,.22),transparent 26%),
+  radial-gradient(circle at 86% 10%,rgba(71,215,255,.12),transparent 22%),
+  radial-gradient(circle at 54% 94%,rgba(124,77,255,.18),transparent 33%);
+  filter:blur(10px);animation:ambientShift 13s ease-in-out infinite alternate}
+body::after{background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(circle at 50% 35%,#000 0 45%,transparent 78%);opacity:.45;animation:gridDrift 28s linear infinite}
+.app{position:relative;z-index:1;background:linear-gradient(135deg,rgba(255,255,255,.025),transparent 45%)}
+.sidebar{border-right:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(16,17,33,.82),rgba(7,8,18,.82));backdrop-filter:blur(24px);box-shadow:18px 0 60px rgba(0,0,0,.22)}
+.main{background:transparent}.content{background:transparent!important;padding:20px 24px 26px}.topbar{margin:14px 18px 0;border:1px solid rgba(255,255,255,.09);border-radius:0 0 26px 26px;background:linear-gradient(135deg,rgba(22,23,42,.82),rgba(38,28,57,.72));box-shadow:0 18px 65px rgba(0,0,0,.26);backdrop-filter:blur(28px)}
+.logo-mark,.user-avatar{background:linear-gradient(135deg,var(--accent),var(--accent2) 55%,var(--accent3));box-shadow:0 0 24px rgba(185,92,255,.45)}
+.logo-mark{border-radius:14px}.logo-text{background:linear-gradient(90deg,#fff,#d6b4ff 55%,#9feaff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-item{border:1px solid transparent;overflow:hidden}.nav-item::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);transform:translateX(-120%);transition:transform .7s cubic-bezier(.22,1,.36,1)}.nav-item:hover::after{transform:translateX(120%)}
+.nav-item.active{background:linear-gradient(135deg,rgba(185,92,255,.24),rgba(71,215,255,.08));border-color:rgba(185,92,255,.32);box-shadow:0 12px 34px rgba(185,92,255,.13),inset 0 1px 0 rgba(255,255,255,.1)}.nav-item.active::before{background:linear-gradient(180deg,var(--accent),var(--accent3));box-shadow:0 0 18px var(--accent-glow)}
+.topbar-title{font-size:27px;background:linear-gradient(90deg,#fff,#e6c8ff);-webkit-background-clip:text;background-clip:text;color:transparent}.topbar-search input,.date-chip,.icon-btn,.user-card{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.055)}
+.trango-card,.card,.kpi-card,.map-section,.trango-map-card{background:linear-gradient(145deg,rgba(37,35,64,.72),rgba(15,16,30,.67));border:1px solid rgba(255,255,255,.105);box-shadow:0 20px 70px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(18px)}
+.trango-card::after,.card::after,.kpi-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(130deg,rgba(255,255,255,.16),transparent 26%,transparent 70%,rgba(185,92,255,.12));opacity:.55;pointer-events:none;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);padding:1px;mask-composite:exclude;-webkit-mask-composite:xor}.trango-card,.card,.kpi-card{position:relative}
+.trango-card:hover,.card:hover,.kpi-card:hover{transform:translateY(-5px) scale(1.006);border-color:rgba(185,92,255,.30);box-shadow:0 30px 95px rgba(0,0,0,.48),0 0 55px rgba(185,92,255,.12)}
+.final-map{height:322px!important;border-radius:28px!important;background:linear-gradient(135deg,#0a0d19,#15172c 52%,#211a33)!important;box-shadow:0 30px 100px rgba(0,0,0,.45),0 0 80px rgba(185,92,255,.12)!important}.final-map::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 62% 38%,rgba(185,92,255,.18),transparent 28%),linear-gradient(90deg,rgba(255,255,255,.045),transparent 30%);z-index:1;pointer-events:none}.final-map .algiers-map,.final-map svg{z-index:0}.map-heading,.map-legend,.map-controls,.map-full-btn{z-index:5!important}.map-heading{padding:9px 11px;border-radius:999px;background:rgba(8,9,18,.54);border:1px solid rgba(255,255,255,.10);backdrop-filter:blur(14px)}.map-heading-title{font-size:12px;letter-spacing:.1px}.live-chip{background:rgba(109,255,156,.12);box-shadow:0 0 20px rgba(109,255,156,.12)}.map-full-btn,.map-controls button{background:rgba(255,255,255,.08);backdrop-filter:blur(16px);transition:.25s}.map-full-btn:hover,.map-controls button:hover{background:rgba(185,92,255,.20);transform:translateY(-1px)}
+.active-route{stroke:var(--accent)!important;stroke-width:2.5!important;filter:drop-shadow(0 0 10px rgba(185,92,255,.85))!important;animation:dashFlow 3.8s linear infinite,routeBreath 2.4s ease-in-out infinite}.active-route.green{stroke:var(--success)!important;filter:drop-shadow(0 0 10px rgba(109,255,156,.80))!important}.active-route.orange{stroke:var(--warning)!important;filter:drop-shadow(0 0 10px rgba(255,209,102,.75))!important}.marker-bubble{animation:softFloat 3.2s ease-in-out infinite,markerPop .9s cubic-bezier(.16,1,.3,1) both}.marker-bubble.green circle:not(.halo){fill:var(--success)}.marker-bubble.red circle:not(.halo){fill:var(--danger)}.marker-bubble.orange circle:not(.halo){fill:var(--warning)}
+.trango-btn,.full-btn,.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(185,92,255,.22);position:relative;overflow:hidden}.trango-btn::before,.full-btn::before,.btn-primary::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);transform:translateX(-120%)}.trango-btn:hover::before,.full-btn:hover::before,.btn-primary:hover::before{animation:buttonShine .7s cubic-bezier(.22,1,.36,1)}.trango-btn:hover,.full-btn:hover,.btn-primary:hover{transform:translateY(-2px);box-shadow:0 18px 42px rgba(185,92,255,.35)}
+.big-percent,.stat-number{letter-spacing:-1.4px;text-shadow:0 0 22px currentColor}.stat-number .success,.big-percent[style*="55d85f"]{color:var(--success)!important}.stat-number .warning{color:var(--warning)!important}.stat-number .danger{color:var(--danger)!important}.big-percent[style*="338df6"]{color:var(--accent3)!important}.donut.blue{background:conic-gradient(var(--accent3) 0 72%,rgba(255,255,255,.08) 72%)}
+.priority-badge,.badge,.glow-badge{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}.glow-badge{background:linear-gradient(135deg,var(--accent),var(--danger));box-shadow:0 0 20px rgba(185,92,255,.38)}.notif-icon{box-shadow:0 0 28px rgba(185,92,255,.22)!important}.notif-icon.green{background:linear-gradient(135deg,#36d36b,#82ffac)}.notif-icon.red{background:linear-gradient(135deg,#ff4f7a,#ff2b57)}.notif-icon.orange{background:linear-gradient(135deg,#ffbd59,#ff8a00)}
+.final-trip-row,.notif-item,tbody tr{transition:transform .22s cubic-bezier(.16,1,.3,1),background .22s}.final-trip-row:hover,.notif-item:hover,tbody tr:hover{transform:translateX(5px);background:rgba(255,255,255,.035)}
+.trip-progress{background:rgba(255,255,255,.12);height:5px}.trip-progress span,.progress-fill{background:linear-gradient(90deg,var(--accent),var(--accent3))!important;box-shadow:0 0 14px rgba(185,92,255,.40)}
+.wow-cursor{position:fixed;width:260px;height:260px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,rgba(185,92,255,.12),transparent 66%);transform:translate(-50%,-50%);filter:blur(6px);opacity:0;transition:opacity .25s ease}.app:hover~.wow-cursor,.wow-cursor.active{opacity:1}
+@media (prefers-reduced-motion:no-preference){.trango-card,.card,.kpi-card{animation:cardRevealWow .72s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--stagger,0)*55ms)}.final-map{animation:mapHeroIn .9s cubic-bezier(.16,1,.3,1) both}.topbar{animation:topbarEnter .7s cubic-bezier(.16,1,.3,1) both}.sidebar{animation:sidebarEnter .72s cubic-bezier(.16,1,.3,1) both}.section-title,.topbar-title{animation:titleGlow 3.8s ease-in-out infinite}.spark-green path:first-child{stroke-dasharray:180;stroke-dashoffset:180;animation:drawLine 1.8s .35s cubic-bezier(.16,1,.3,1) forwards}.donut{animation:donutIn 1.1s ease-out both,donutGlow 3.4s ease-in-out infinite}.notif-dot,.live-dot,.live-chip::before{animation:notifPulse 1.7s ease-in-out infinite}}
+@keyframes ambientShift{from{transform:translate3d(-1.5%,0,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.04)}}@keyframes gridDrift{to{transform:translate3d(58px,58px,0)}}@keyframes buttonShine{to{transform:translateX(120%)}}@keyframes cardRevealWow{from{opacity:0;transform:translateY(28px) scale(.97);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes mapHeroIn{from{opacity:0;transform:translateY(24px) scale(.985);filter:blur(10px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes titleGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(185,92,255,0))}50%{filter:drop-shadow(0 0 14px rgba(185,92,255,.26))}}@keyframes drawLine{to{stroke-dashoffset:0}}@keyframes donutGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(71,215,255,0))}50%{filter:drop-shadow(0 0 16px rgba(71,215,255,.28))}}@keyframes routeBreath{0%,100%{opacity:.72}50%{opacity:1}}@keyframes markerPop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+
+
+
+/* ─── ALTERNATIVE COMMAND-CENTER LAYOUT ───────────────────────────── */
+.command-dashboard{display:grid;grid-template-columns:1.35fr .82fr;grid-template-areas:"hero hero" "map control" "trips control" "attention notifications";gap:14px;animation:pageReveal .45s ease-out both}
+.command-hero{grid-area:hero;min-height:116px;padding:20px 22px;border-radius:14px;background:radial-gradient(circle at 15% 0%,rgba(255,43,43,.20),transparent 32%),linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.018));border:1px solid rgba(255,255,255,.085);box-shadow:0 18px 60px rgba(0,0,0,.30);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;position:relative;overflow:hidden}
+.command-hero::after{content:"";position:absolute;right:-120px;top:-160px;width:360px;height:360px;border-radius:50%;background:rgba(255,43,43,.10);filter:blur(12px);animation:orbFloat 7s ease-in-out infinite;pointer-events:none}
+.command-eyebrow{display:inline-flex;align-items:center;gap:8px;width:max-content;font-size:11px;font-weight:900;color:#ff6b6b;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px}.command-eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#55d85f;box-shadow:0 0 14px rgba(85,216,95,.9)}
+.command-title{font-size:30px;font-weight:900;letter-spacing:-1.25px;line-height:1.05;color:#fff}.command-subtitle{font-size:13px;color:#9c9ca2;margin-top:8px;max-width:650px}.command-quick{display:grid;grid-template-columns:repeat(4,128px);gap:10px;position:relative;z-index:1}.quick-tile{height:74px;border-radius:12px;background:rgba(5,5,6,.42);border:1px solid rgba(255,255,255,.075);padding:12px;transition:.22s ease;position:relative;overflow:hidden}.quick-tile:hover{transform:translateY(-3px);border-color:rgba(255,43,43,.25);box-shadow:0 12px 35px rgba(255,43,43,.08)}.quick-value{font-size:23px;font-weight:900;line-height:1}.quick-label{font-size:10.5px;color:#98989e;margin-top:5px;font-weight:700}.quick-tile.green .quick-value{color:#55d85f}.quick-tile.orange .quick-value{color:#f6a12a}.quick-tile.red .quick-value{color:#ff3b3b}.quick-tile.blue .quick-value{color:#338df6}
+.command-map{grid-area:map;height:430px!important;border-radius:14px}.command-map .algiers-map{transform:scale(1.03)}.command-control{grid-area:control;display:grid;grid-template-rows:auto auto 1fr;gap:14px}.control-card{padding:20px}.control-stats{display:grid;gap:10px}.control-stat{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;padding:13px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);animation:rowReveal .5s ease both}.control-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center}.control-icon.green{color:#55d85f;background:rgba(85,216,95,.11)}.control-icon.orange{color:#f6a12a;background:rgba(246,161,42,.11)}.control-icon.red{color:#ff3b3b;background:rgba(255,59,59,.11)}.control-name{font-size:13px;font-weight:850;color:#fff}.control-desc{font-size:11px;color:#87878d;margin-top:2px}.control-num{font-size:24px;font-weight:950;letter-spacing:-.8px}.control-num.green{color:#55d85f}.control-num.orange{color:#f6a12a}.control-num.red{color:#ff3b3b}.mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.command-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.command-metrics .trango-card.metric{min-height:145px}.command-notif-mini{height:100%;display:flex;flex-direction:column}.command-notif-mini .notif-list.clean{gap:14px}.command-notif-mini .notif-item{grid-template-columns:40px 1fr 7px;margin:0}.command-notif-mini .notif-time{display:none}.command-notif-mini .notif-icon{width:40px;height:40px;font-size:16px}.command-trips{grid-area:trips;padding:20px}.trips-board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.trip-card-mini{min-height:126px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.065);padding:14px;position:relative;overflow:hidden;transition:.22s ease;animation:cardReveal .55s ease both}.trip-card-mini:hover{transform:translateY(-3px);border-color:rgba(255,43,43,.22);box-shadow:0 18px 38px rgba(0,0,0,.28)}.trip-card-mini::after{content:"";position:absolute;right:-20px;bottom:-20px;width:70px;height:70px;border-radius:50%;background:rgba(255,43,43,.07)}.trip-mini-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.trip-mini-icon{width:28px;height:28px;color:#55d85f;filter:drop-shadow(0 0 8px rgba(85,216,95,.65))}.trip-mini-time{font-size:12px;font-weight:900;color:#fff}.trip-mini-route{font-size:14px;font-weight:900;color:#fff;line-height:1.25}.trip-mini-line{font-size:11px;color:#9a9aa0;margin-top:4px}.trip-mini-eta{font-size:11px;font-weight:900;margin-top:10px}.trip-mini-eta.green{color:#55d85f}.trip-mini-eta.orange{color:#f6a12a}.trip-mini-eta.white{color:#fff}.trip-card-mini .trip-progress{margin-top:10px;height:5px}
+.command-attention{grid-area:attention}.command-notifications{grid-area:notifications}.command-attention,.command-notifications{min-height:300px}.command-attention .attention-table.clean table{min-width:720px}.command-notifications .notif-list.clean{gap:16px}@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-22px,18px) scale(1.08)}}
+@media(max-width:1450px){.command-quick{grid-template-columns:repeat(2,128px)}.trips-board{grid-template-columns:repeat(3,1fr)}}@media(max-width:1250px){.command-dashboard{grid-template-columns:1fr;grid-template-areas:"hero" "map" "control" "trips" "attention" "notifications"}.command-hero{grid-template-columns:1fr}.command-quick{grid-template-columns:repeat(4,1fr)}.trips-board{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){.command-quick,.command-metrics,.trips-board{grid-template-columns:1fr}.command-title{font-size:24px}.command-map{height:330px!important}}
+
+
+
+/* ─── ULTRA MODERN UI OVERHAUL — front-end only, backend untouched ───── */
+:root{
+  --bg:#06070b;
+  --bg2:rgba(10,12,18,.74);
+  --card:rgba(15,18,27,.74);
+  --card2:rgba(22,26,38,.84);
+  --border:rgba(255,255,255,.075);
+  --border2:rgba(255,255,255,.16);
+  --accent:#ff2f4b;
+  --accent2:#a855f7;
+  --accent3:#35e2a9;
+  --accent-glow:rgba(255,47,75,.26);
+  --text:#f8fafc;
+  --text2:#a6adbb;
+  --text3:#687084;
+  --success:#35e2a9;
+  --warning:#ffbe55;
+  --danger:#ff4d5e;
+  --info:#5aa7ff;
+  --radius:18px;
+  --radius-sm:12px;
+  --radius-lg:26px;
+  --shadow:0 24px 80px rgba(0,0,0,.36);
+  --shadow-lg:0 34px 110px rgba(0,0,0,.52);
+}
+html,body{background:#05060a;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-3;background:radial-gradient(circle at 16% 10%,rgba(168,85,247,.22),transparent 26%),radial-gradient(circle at 80% 4%,rgba(255,47,75,.20),transparent 25%),radial-gradient(circle at 60% 92%,rgba(53,226,169,.11),transparent 31%),linear-gradient(135deg,#05060a 0%,#090b12 55%,#05060a 100%)}
+body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(circle at 50% 25%,#000 0%,transparent 68%);opacity:.52}
+.app{background:transparent}
+.sidebar{width:250px;min-width:250px;background:linear-gradient(180deg,rgba(8,10,16,.82),rgba(6,7,11,.72));border-right:1px solid rgba(255,255,255,.08);backdrop-filter:blur(30px);box-shadow:18px 0 70px rgba(0,0,0,.22)}
+.sidebar-logo{border-bottom:1px solid rgba(255,255,255,.07);padding:24px 18px 21px}.logo-mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 16px 38px rgba(255,47,75,.22),0 0 0 1px rgba(255,255,255,.13) inset}.logo-text{font-size:21px}.logo-sub{color:var(--text3);letter-spacing:.2px}.sidebar-nav{gap:7px;padding:17px 12px}.nav-item{height:48px;border:1px solid transparent;color:#aeb6c7;border-radius:14px;background:transparent}.nav-item:hover{background:rgba(255,255,255,.052);border-color:rgba(255,255,255,.08);color:#fff;transform:translateX(4px)}.nav-item.active{background:linear-gradient(135deg,rgba(255,47,75,.18),rgba(168,85,247,.12));border-color:rgba(255,255,255,.12);color:#fff;box-shadow:0 18px 34px rgba(255,47,75,.10),inset 0 1px 0 rgba(255,255,255,.12)}.nav-item.active::before{display:none}.nav-icon{opacity:.95}.nav-badge{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 24px rgba(255,47,75,.35)}.sidebar-footer{border-top:1px solid rgba(255,255,255,.07);padding:14px}.user-card{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:16px}.user-avatar{background:linear-gradient(135deg,var(--accent2),var(--info))}
+.main{background:transparent}.topbar{height:72px;min-height:72px;padding:0 28px;background:rgba(7,8,13,.58);border-bottom:1px solid rgba(255,255,255,.075);backdrop-filter:blur(28px)}.topbar-title{font-size:26px;font-weight:900;letter-spacing:-1.1px}.topbar-search input{height:42px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}.topbar-search input:focus{border-color:rgba(255,47,75,.42);box-shadow:0 0 0 4px rgba(255,47,75,.08)}.date-chip,.icon-btn{height:42px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08)}.icon-btn{width:42px}.content{padding:22px 24px 28px;background:transparent}.card,.trango-card,.kpi-card,.map-section{background:linear-gradient(180deg,rgba(255,255,255,.073),rgba(255,255,255,.032));border:1px solid rgba(255,255,255,.095);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:blur(26px)}.trango-card::before,.card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--mx,80%) var(--my,0%),rgba(255,255,255,.12),transparent 30%);pointer-events:none;opacity:.65}.trango-card::after,.card::after{content:"";position:absolute;inset:1px;border-radius:inherit;border:1px solid rgba(255,255,255,.035);pointer-events:none}.section-title{font-size:16px;font-weight:900;letter-spacing:-.5px}.gear{color:var(--text3);font-weight:700}.btn,.trango-btn,.full-btn,.map-full-btn{border-radius:14px;transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s,border-color .22s,background .22s}.trango-btn:hover,.full-btn:hover,.map-full-btn:hover{transform:translateY(-2px);box-shadow:0 18px 45px rgba(255,47,75,.14)}
+
+/* New premium dashboard */
+.nova-dashboard{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(350px,.58fr);gap:18px;align-items:start;position:relative}.nova-hero{grid-column:1/-1;min-height:174px;border-radius:30px;padding:26px;position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(255,47,75,.16),rgba(168,85,247,.13) 43%,rgba(53,226,169,.06));border:1px solid rgba(255,255,255,.12);box-shadow:var(--shadow-lg)}.nova-hero::before{content:"";position:absolute;inset:-2px;background:radial-gradient(circle at 22% 20%,rgba(255,255,255,.18),transparent 20%),radial-gradient(circle at 82% 12%,rgba(168,85,247,.30),transparent 22%),radial-gradient(circle at 64% 92%,rgba(53,226,169,.18),transparent 30%);pointer-events:none}.nova-hero::after{content:"";position:absolute;right:-80px;top:-120px;width:360px;height:360px;border-radius:50%;border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 0 80px rgba(255,255,255,.035)}.nova-hero-content{position:relative;z-index:1;display:grid;grid-template-columns:1fr 520px;gap:24px;align-items:end}.nova-eyebrow{display:inline-flex;align-items:center;gap:9px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);color:#e7e9f0;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.8px}.nova-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 16px var(--success)}.nova-title{font-size:49px;line-height:.95;font-weight:950;letter-spacing:-2.4px;margin-top:16px;max-width:760px}.nova-title span{background:linear-gradient(90deg,#fff,#e8d9ff 42%,#ff8796);-webkit-background-clip:text;background-clip:text;color:transparent}.nova-subtitle{max-width:690px;color:#b3bac8;font-size:14px;line-height:1.7;margin-top:16px}.nova-hero-actions{display:flex;gap:10px;margin-top:20px}.nova-action{height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.075);color:#fff;font-size:12px;font-weight:900}.nova-action.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 18px 44px rgba(255,47,75,.20)}.nova-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.nova-kpi{min-height:114px;padding:16px;border-radius:22px;background:rgba(8,10,16,.48);border:1px solid rgba(255,255,255,.10);position:relative;overflow:hidden}.nova-kpi::before{content:"";position:absolute;right:-26px;top:-26px;width:90px;height:90px;border-radius:50%;background:var(--kglow,rgba(255,47,75,.18));filter:blur(8px)}.nova-kpi-label{font-size:10px;font-weight:900;color:#8f98ab;text-transform:uppercase;letter-spacing:.7px}.nova-kpi-value{font-size:31px;font-weight:950;letter-spacing:-1.2px;margin-top:12px}.nova-kpi-value small{font-size:15px;color:#b4bbc9}.nova-kpi-trend{display:flex;align-items:center;gap:6px;margin-top:8px;color:#c7ccd8;font-size:11px;font-weight:800}.nova-kpi-trend.good{color:var(--success)}.nova-main{display:flex;flex-direction:column;gap:18px}.nova-side{display:flex;flex-direction:column;gap:18px;position:sticky;top:0}.nova-panel{padding:20px;position:relative;overflow:hidden}.nova-map-card{height:430px;border-radius:30px;overflow:hidden;padding:0;position:relative}.nova-map-card .algiers-map{border-radius:30px}.nova-map-card .algiers-map::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 35%,rgba(0,0,0,.18));z-index:2;pointer-events:none}.nova-map-card .map-heading{left:24px;top:22px}.nova-map-card .map-heading-title{font-size:14px}.nova-map-card .map-legend{left:24px;bottom:22px;background:rgba(6,7,11,.56);border:1px solid rgba(255,255,255,.08);padding:9px 12px;border-radius:999px;backdrop-filter:blur(18px)}.nova-map-card .map-controls{right:20px;bottom:22px}.nova-map-card .map-full-btn{right:20px;top:20px}.nova-status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.nova-status{padding:17px;border-radius:20px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075)}.nova-status-top{display:flex;align-items:center;justify-content:space-between}.nova-status-icon{width:42px;height:42px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07)}.nova-status-num{font-size:30px;font-weight:950;letter-spacing:-1px}.nova-status-name{margin-top:13px;color:#e6eaf2;font-size:13px;font-weight:900}.nova-status-desc{color:#7f889b;font-size:11px;margin-top:4px}.nova-flow-list{display:flex;flex-direction:column;gap:12px}.nova-flow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.nova-flow:hover{background:rgba(255,255,255,.064)}.nova-flow-icon{width:44px;height:44px;border-radius:16px;background:rgba(53,226,169,.10);display:flex;align-items:center;justify-content:center;color:var(--success)}.nova-flow-route{font-size:13px;font-weight:900}.nova-flow-meta{font-size:11px;color:#8790a4;margin-top:3px}.nova-flow-eta{text-align:right;font-size:12px;font-weight:950;color:#fff}.nova-flow-eta span{display:block;color:#8590a5;font-size:10px;font-weight:800;margin-top:3px}.nova-progress{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}.nova-progress i{display:block;height:100%;width:var(--w);border-radius:inherit;background:linear-gradient(90deg,var(--success),#8cf4d0);box-shadow:0 0 18px rgba(53,226,169,.36)}.nova-alert{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:13px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);margin-bottom:11px}.nova-alert-icon{width:42px;height:42px;border-radius:15px;display:flex;align-items:center;justify-content:center}.nova-alert-icon.red{background:rgba(255,77,94,.12);color:var(--danger)}.nova-alert-icon.orange{background:rgba(255,190,85,.12);color:var(--warning)}.nova-alert-icon.green{background:rgba(53,226,169,.12);color:var(--success)}.nova-alert-title{font-size:13px;font-weight:900}.nova-alert-desc{font-size:11px;color:#8892a5;margin-top:3px}.nova-alert-time{font-size:10px;font-weight:900;color:#778196}.nova-table{width:100%;border-collapse:separate;border-spacing:0 8px}.nova-table thead th{background:transparent;border:0;color:#788196;font-size:10px;font-weight:950;letter-spacing:.7px;padding:0 12px 4px}.nova-table tbody tr{background:rgba(255,255,255,.038);border:1px solid rgba(255,255,255,.07)}.nova-table tbody td{padding:13px 12px;border:0;color:#b7bdca}.nova-table tbody td:first-child{border-radius:16px 0 0 16px;color:#fff;font-weight:900}.nova-table tbody td:last-child{border-radius:0 16px 16px 0}.nova-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:900}.nova-chip.green{background:rgba(53,226,169,.12);color:var(--success)}.nova-chip.orange{background:rgba(255,190,85,.13);color:var(--warning)}.nova-chip.red{background:rgba(255,77,94,.13);color:var(--danger)}.nova-chip.blue{background:rgba(90,167,255,.13);color:var(--info)}.nova-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.nova-section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.nova-section-title{font-size:16px;font-weight:950;letter-spacing:-.45px}.nova-link{font-size:12px;font-weight:900;color:#b7bdc8}.nova-right-visual{height:96px;margin-top:16px;border-radius:22px;background:linear-gradient(135deg,rgba(255,47,75,.12),rgba(168,85,247,.12));border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}.nova-right-visual svg{position:absolute;inset:0;width:100%;height:100%}.orbit{position:absolute;right:24px;top:20px;width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.20);animation:spinNova 8s linear infinite}.orbit::before,.orbit::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 16px var(--success)}.orbit::before{left:-4px;top:21px}.orbit::after{right:4px;bottom:4px;background:var(--accent);box-shadow:0 0 16px var(--accent)}.nova-mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nova-mini{padding:15px;border-radius:19px;background:rgba(255,255,255,.042);border:1px solid rgba(255,255,255,.07)}.nova-mini-value{font-size:27px;font-weight:950;letter-spacing:-1px}.nova-mini-label{font-size:11px;color:#8a94a7;font-weight:800;margin-top:3px}.wow-cursor{mix-blend-mode:screen}.algiers-map.local-map{background:#07090d}.station-halo{transform-box:fill-box;transform-origin:center}@keyframes spinNova{to{transform:rotate(360deg)}}
+@media(max-width:1420px){.nova-hero-content{grid-template-columns:1fr}.nova-kpis{grid-template-columns:repeat(4,1fr)}.nova-dashboard{grid-template-columns:1fr}.nova-side{position:relative}.nova-map-card{height:380px}}
+@media(max-width:900px){.sidebar{display:none}.nova-title{font-size:36px}.nova-kpis,.nova-status-grid{grid-template-columns:1fr 1fr}.nova-table-wrap{overflow:auto}.topbar-search{display:none}.content{padding:16px}.nova-hero{padding:20px}}
+
+
+
+/* REAL ETUSA BUS MAP — source-based schematic */
+.real-map-card .algiers-map{background:radial-gradient(circle at 54% 18%,rgba(69,148,255,.14),transparent 26%),linear-gradient(145deg,#05070d 0%,#0b1020 52%,#161025 100%)}
+.real-map-subtitle{font-size:10px;color:#9ca6ba;font-weight:800;margin-top:2px;letter-spacing:.25px}
+.line-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;border-radius:999px;padding:0 8px;font-size:10px;font-weight:950;color:#061018;box-shadow:0 8px 22px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.36)}
+.line-badge.red{background:#ff4662;color:white}.line-badge.green{background:#35e2a9}.line-badge.blue{background:#5aa7ff;color:white}.line-badge.orange{background:#ffbe55}.line-badge.purple{background:#b95cff;color:white}.line-badge.gray{background:#e9edf7}
+.bus-line-label{font-size:10px;font-weight:950;letter-spacing:.35px;paint-order:stroke;stroke:#03050a;stroke-width:4px;stroke-linejoin:round}.bus-line-label.red{fill:#ff6b80}.bus-line-label.green{fill:#62f0bf}.bus-line-label.blue{fill:#79b9ff}.bus-line-label.orange{fill:#ffd082}.bus-line-label.purple{fill:#c88aff}
+.stop-label{fill:#f5f7fb;font-size:11px;font-weight:850;paint-order:stroke;stroke:#04060b;stroke-width:4px;stroke-linejoin:round}.stop-label.mini{font-size:9.5px;fill:#b6bfd1}.stop-label.hub{font-size:13px;fill:#fff}.water-label{fill:rgba(198,222,255,.42);font-size:11px;font-weight:900;letter-spacing:1.8px}.map-note-chip{position:absolute;right:72px;bottom:22px;display:flex;gap:7px;z-index:5;background:rgba(5,7,13,.62);border:1px solid rgba(255,255,255,.10);padding:7px 10px;border-radius:999px;backdrop-filter:blur(18px);font-size:10.5px;color:#d7deec;font-weight:850}.map-source-pill{position:absolute;left:24px;top:76px;z-index:5;display:flex;gap:7px;align-items:center;background:rgba(5,7,13,.55);border:1px solid rgba(255,255,255,.08);padding:6px 10px;border-radius:999px;backdrop-filter:blur(16px);font-size:10px;color:#aeb8ca;font-weight:850}.source-dot{width:6px;height:6px;border-radius:50%;background:#5aa7ff;box-shadow:0 0 10px rgba(90,167,255,.9)}
+.etusa-line{fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px rgba(255,255,255,.12))}.etusa-line.l98{stroke:#ff4662;stroke-width:5}.etusa-line.l19{stroke:#5aa7ff;stroke-width:4}.etusa-line.l54{stroke:#35e2a9;stroke-width:4.5}.etusa-line.l51{stroke:#b95cff;stroke-width:4}.etusa-line.l732{stroke:#ffbe55;stroke-width:4}.etusa-line.l627{stroke:#e9edf7;stroke-width:3;opacity:.72}.etusa-line-bg{fill:none;stroke:rgba(255,255,255,.075);stroke-width:16;stroke-linecap:round;stroke-linejoin:round}.interchange{fill:#101522;stroke:#ffffff;stroke-width:2.3;filter:drop-shadow(0 0 12px rgba(255,255,255,.35))}.stop-core{fill:#111827;stroke:#f8fafc;stroke-width:1.7}.stop-core.red{stroke:#ff4662}.stop-core.green{stroke:#35e2a9}.stop-core.blue{stroke:#5aa7ff}.stop-core.orange{stroke:#ffbe55}.stop-core.purple{stroke:#b95cff}.route-glow{opacity:.24;filter:blur(9px)}
+@media (prefers-reduced-motion:no-preference){.etusa-line{stroke-dasharray:10 14;animation:routeDashReal 12s linear infinite}.etusa-line.l51,.etusa-line.l627{animation-duration:15s}.real-pulse{animation:stationPulse 2.3s ease-out infinite;transform-box:fill-box;transform-origin:center}.source-dot{animation:notifPulse 1.7s ease-in-out infinite}}
+@keyframes routeDashReal{to{stroke-dashoffset:-260}}
+
+
+
+/* PREMIUM LIVE NETWORK SCORE — upgraded section */
+.network-wow-card{padding:24px!important;border-radius:30px!important;background:linear-gradient(145deg,rgba(10,13,22,.96),rgba(13,10,22,.98) 52%,rgba(23,13,42,.94))!important;border:1px solid rgba(139,92,246,.24)!important;box-shadow:0 24px 76px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.05)!important;overflow:hidden;isolation:isolate}
+.network-wow-bg{position:absolute;inset:0;background:radial-gradient(circle at 8% 7%,rgba(139,92,246,.20),transparent 24%),radial-gradient(circle at 86% 0%,rgba(53,226,169,.09),transparent 28%),radial-gradient(circle at 72% 100%,rgba(93,107,255,.14),transparent 32%);opacity:.98;pointer-events:none;z-index:0}
+.network-wow-card::after{content:"";position:absolute;inset:1px;border-radius:29px;background:linear-gradient(180deg,rgba(255,255,255,.045),transparent 26%,rgba(255,255,255,.018));pointer-events:none;z-index:0}
+.network-wow-head,.network-wow-kpis,.network-chart-card{position:relative;z-index:1}
+.network-wow-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:22px}
+.network-wow-title-wrap{display:flex;align-items:center;gap:14px;min-width:0}.network-pulse-icon{width:54px;height:54px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#c7b8ff;background:radial-gradient(circle at 50% 45%,rgba(139,92,246,.30),rgba(139,92,246,.07) 58%,rgba(255,255,255,.035));border:1px solid rgba(178,150,255,.22);box-shadow:0 0 36px rgba(139,92,246,.18),inset 0 0 18px rgba(255,255,255,.04)}
+.network-pulse-icon svg{width:32px;height:32px;filter:drop-shadow(0 0 10px rgba(178,150,255,.68))}.network-wow-title{font-size:22px;font-weight:950;letter-spacing:-.8px;color:#fff;line-height:1}.network-wow-sub{margin-top:7px;font-size:12px;font-weight:750;color:#8e97ab;white-space:nowrap}.network-status-pill{height:38px;padding:0 16px;border-radius:999px;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);color:#f7f8fb;font-size:12px;font-weight:950;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}.network-status-pill span{width:8px;height:8px;border-radius:50%;background:#35e2a9;box-shadow:0 0 14px rgba(53,226,169,.95);animation:networkDot 1.8s ease-in-out infinite}
+.network-wow-kpis{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}.network-kpi-card{min-height:120px;border-radius:24px;padding:18px 18px 16px;display:grid;grid-template-columns:58px 1fr auto;grid-template-rows:auto auto;column-gap:15px;align-items:center;position:relative;overflow:hidden;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}.network-kpi-card::before{content:"";position:absolute;inset:0;opacity:.72;background:radial-gradient(circle at 14% 50%,var(--kpiGlow),transparent 36%)}.network-kpi-card.green{--kpiGlow:rgba(53,226,169,.20);--kpiColor:#35e2a9}.network-kpi-card.blue{--kpiGlow:rgba(90,167,255,.20);--kpiColor:#5aa7ff}.network-kpi-icon{grid-row:1/3;width:58px;height:58px;border-radius:21px;display:flex;align-items:center;justify-content:center;color:var(--kpiColor);background:rgba(255,255,255,.055);border:1px solid color-mix(in srgb,var(--kpiColor) 25%,transparent);box-shadow:0 0 28px color-mix(in srgb,var(--kpiColor) 20%,transparent);position:relative;z-index:1}.network-kpi-icon svg{width:38px;height:38px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--kpiColor) 70%,transparent))}.network-kpi-content,.network-trend,.network-kpi-foot{position:relative;z-index:1}.network-kpi-value{font-size:42px;line-height:.86;font-weight:950;letter-spacing:-1.8px;color:var(--kpiColor);text-shadow:0 0 24px color-mix(in srgb,var(--kpiColor) 18%,transparent)}.network-kpi-label{margin-top:10px;color:#f5f7fb;font-size:13px;font-weight:950}.network-trend{height:32px;padding:0 12px;border-radius:999px;display:flex;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);font-size:12px;font-weight:950}.network-trend.up{color:#35e2a9}.network-trend.down{color:#35e2e0}.network-kpi-foot{grid-column:2/4;color:#858fa3;font-size:11px;font-weight:850;justify-self:end;margin-top:8px}
+.network-chart-card{height:244px;border-radius:24px;padding:17px 18px 10px;background:linear-gradient(135deg,rgba(139,92,246,.13),rgba(255,255,255,.035) 48%,rgba(53,226,169,.055));border:1px solid rgba(255,255,255,.09);overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}.network-chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.network-chart-title{display:flex;align-items:center;gap:9px;color:#dfe4ef;font-size:12px;font-weight:950}.network-chart-title span{width:8px;height:8px;border-radius:50%;background:#35e2a9;box-shadow:0 0 16px #35e2a9}.network-legend{display:flex;align-items:center;gap:14px;color:#8e97aa;font-size:11px;font-weight:850}.network-legend div{display:flex;align-items:center;gap:7px}.network-legend i{display:block;width:18px;height:3px;border-radius:99px}.network-legend .today{background:#35e2a9;box-shadow:0 0 10px rgba(53,226,169,.65)}.network-legend .yesterday{background:repeating-linear-gradient(90deg,rgba(154,111,255,.55) 0 5px,transparent 5px 9px)}.network-chart{width:100%;height:198px;display:block}.network-grid path{fill:none;stroke:rgba(255,255,255,.06);stroke-width:1}.network-area{fill:url(#networkFill);opacity:.95}.network-line{fill:none;stroke-linecap:round;stroke-linejoin:round}.network-line.today{stroke:#35e2a9;stroke-width:4;filter:url(#softGlow);stroke-dasharray:760;stroke-dashoffset:760;animation:networkDraw 1.6s cubic-bezier(.22,1,.36,1) forwards}.network-line.yesterday{stroke:rgba(154,111,255,.47);stroke-width:2.5;stroke-dasharray:8 10}.network-focus path{stroke:rgba(255,255,255,.20);stroke-width:1;stroke-dasharray:3 5}.network-focus circle:nth-of-type(1){fill:rgba(53,226,169,.08);stroke:rgba(53,226,169,.18);stroke-width:1.2;animation:networkRing 2.5s ease-in-out infinite}.network-focus circle:nth-of-type(2){fill:#35e2a9;opacity:.24;filter:url(#softGlow)}.network-focus circle:nth-of-type(3){fill:#fff;filter:drop-shadow(0 0 9px #35e2a9)}.network-axis text{font-size:10px;fill:#828ca0;font-weight:800}
+@keyframes networkDraw{to{stroke-dashoffset:0}}@keyframes networkRing{0%,100%{r:22;opacity:.55}50%{r:30;opacity:.95}}@keyframes networkDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.75);opacity:.58}}
+@media(max-width:1250px){.network-wow-kpis{grid-template-columns:1fr}.network-kpi-card{grid-template-columns:54px 1fr auto}.network-wow-sub{white-space:normal}.network-chart-card{height:220px}.network-chart{height:174px}}
+
+
+
+/* ─── ANALYTICS PRO UPGRADE ───────────────────────────────────────── */
+.analytics-pro{display:flex;flex-direction:column;gap:16px;padding-bottom:8px}
+.analytics-hero{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.085);border-radius:22px;padding:22px;background:radial-gradient(circle at 12% 8%,rgba(255,43,43,.18),transparent 28%),radial-gradient(circle at 88% 0%,rgba(125,92,255,.20),transparent 35%),linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.018));box-shadow:0 24px 80px rgba(0,0,0,.34)}
+.analytics-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.035),transparent);transform:translateX(-120%);animation:analyticsSheen 6s ease-in-out infinite;pointer-events:none}.analytics-hero-top{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:18px}.analytics-eyebrow{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 11px;border-radius:999px;background:rgba(255,43,43,.10);border:1px solid rgba(255,43,43,.22);color:#ff7070;font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase}.analytics-eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 14px rgba(255,43,43,.9)}.analytics-hero-title{font-size:30px;line-height:1.05;font-weight:900;letter-spacing:-1.2px;margin-top:11px}.analytics-hero-sub{font-size:13px;color:#9b9ba3;margin-top:8px;max-width:620px}.analytics-actions{display:flex;gap:8px;align-items:center}.analytics-pill{height:36px;padding:0 13px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px;color:#f4f4f5;font-size:12px;font-weight:800}.analytics-pill.green{color:#55d85f;background:rgba(85,216,95,.08);border-color:rgba(85,216,95,.18)}.analytics-pill.green:before{content:"";width:7px;height:7px;border-radius:50%;background:#55d85f;box-shadow:0 0 12px rgba(85,216,95,.85)}.analytics-kpi-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.analytics-kpi{position:relative;min-height:132px;border-radius:18px;padding:17px;overflow:hidden;background:linear-gradient(180deg,rgba(18,19,24,.86),rgba(11,12,15,.92));border:1px solid rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}.analytics-kpi:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.14);box-shadow:0 18px 60px rgba(0,0,0,.32)}.analytics-kpi:after{content:"";position:absolute;right:-36px;top:-42px;width:128px;height:128px;border-radius:50%;background:var(--kpi-glow,rgba(255,43,43,.16));filter:blur(12px);opacity:.85}.ak-icon{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:var(--kpi-color,#ff3b3b);box-shadow:0 0 24px var(--kpi-glow,rgba(255,43,43,.16));position:relative;z-index:1}.ak-main{position:relative;z-index:1;margin-top:17px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.ak-value{font-size:34px;font-weight:950;line-height:.95;letter-spacing:-1.1px;color:#fff}.ak-label{font-size:12px;color:#a9a9b1;margin-top:8px;font-weight:700}.ak-trend{font-size:11px;font-weight:900;color:var(--kpi-color,#ff3b3b);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:999px;padding:5px 8px;white-space:nowrap}.ak-spark{position:absolute;right:12px;bottom:12px;width:112px;height:38px;opacity:.62}.analytics-main-grid{display:grid;grid-template-columns:1.28fr .72fr;gap:16px;align-items:stretch}.analytics-panel{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.085);border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.018));box-shadow:0 20px 70px rgba(0,0,0,.25)}.analytics-panel:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 0%,rgba(255,43,43,.10),transparent 32%),radial-gradient(circle at 95% 15%,rgba(82,143,255,.10),transparent 30%);pointer-events:none}.analytics-panel-head{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:20px 22px 0}.analytics-panel-title{font-size:17px;font-weight:900;letter-spacing:-.45px}.analytics-panel-sub{font-size:12px;color:#8f8f98;margin-top:4px}.chart-tabs{display:flex;gap:7px}.chart-tab{height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#aaa;font-size:11px;font-weight:800}.chart-tab.active{background:rgba(255,43,43,.14);border-color:rgba(255,43,43,.24);color:#fff}.daily-chart{position:relative;z-index:1;height:300px;margin:18px 20px 20px;border-radius:18px;background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.22));border:1px solid rgba(255,255,255,.055);overflow:hidden;padding:24px 18px 34px}.bar-chart{height:100%;display:flex;align-items:flex-end;gap:8px}.day-bar{flex:1;min-width:12px;position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}.day-bar span{width:100%;max-width:30px;height:var(--h);border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--bar,#ff3b3b),rgba(255,43,43,.38));box-shadow:0 0 22px color-mix(in srgb,var(--bar,#ff3b3b),transparent 74%);animation:analyticsBar .9s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d)*35ms)}.day-bar label{position:absolute;bottom:-24px;font-size:10px;color:#6f6f76;font-weight:700}.day-bar.today span{background:linear-gradient(180deg,#fff,#ff3030 16%,rgba(255,43,43,.48));box-shadow:0 0 30px rgba(255,43,43,.55)}.chart-grid-lines{position:absolute;inset:24px 18px 34px;display:grid;grid-template-rows:repeat(4,1fr);pointer-events:none}.chart-grid-lines i{border-top:1px dashed rgba(255,255,255,.055)}.route-list-pro{position:relative;z-index:1;padding:18px 22px 22px;display:flex;flex-direction:column;gap:13px}.route-pro{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055);transition:transform .2s ease,border-color .2s ease}.route-pro:hover{transform:translateX(3px);border-color:rgba(255,255,255,.12)}.route-rank{width:42px;height:42px;border-radius:14px;background:rgba(255,43,43,.11);border:1px solid rgba(255,43,43,.20);color:#ff6666;display:flex;align-items:center;justify-content:center;font-weight:950}.route-name{font-size:13px;font-weight:850;color:#f7f7f8}.route-meta{font-size:11px;color:#85858d;margin-top:3px}.route-pax{font-size:13px;font-weight:950;color:#fff;text-align:right}.route-pax small{display:block;font-size:10px;color:#777;font-weight:800;margin-top:2px}.route-track{grid-column:2/4;height:5px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}.route-track span{display:block;height:100%;width:var(--w);border-radius:999px;background:linear-gradient(90deg,#ff3030,#ff8a3b);box-shadow:0 0 14px rgba(255,43,43,.35);animation:progressGrow 1.1s ease both}.analytics-bottom-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.mini-panel{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.017));box-shadow:0 18px 55px rgba(0,0,0,.22)}.mini-title{font-size:14px;font-weight:900;margin-bottom:14px}.incident-row,.fleet-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.incident-name,.fleet-name{font-size:12px;color:#d6d6db;font-weight:750}.incident-percent,.fleet-status{font-size:11px;color:#8d8d96;font-weight:850}.mini-progress{height:7px;width:96px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}.mini-progress span{display:block;height:100%;width:var(--w);background:var(--c,#ff3b3b);border-radius:999px;animation:progressGrow 1s ease both}.peak-bars{height:142px;display:flex;align-items:flex-end;gap:9px}.peak-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}.peak-col span{width:100%;border-radius:999px 999px 6px 6px;background:linear-gradient(180deg,#ff5d5d,rgba(255,43,43,.36));height:var(--h);box-shadow:0 0 18px rgba(255,43,43,.24);animation:analyticsBar .85s ease both}.peak-col label{font-size:9px;color:#777;white-space:nowrap;font-weight:800}.fleet-row{display:grid;grid-template-columns:60px 1fr auto}.fleet-line{height:7px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}.fleet-line span{display:block;height:100%;width:var(--w);border-radius:999px;background:var(--c,#ff3b3b);animation:progressGrow 1s ease both}@keyframes analyticsSheen{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}@keyframes analyticsBar{from{height:0;opacity:.25}to{height:var(--h);opacity:1}}@media(max-width:1250px){.analytics-kpi-grid{grid-template-columns:repeat(2,1fr)}.analytics-main-grid,.analytics-bottom-grid{grid-template-columns:1fr}.analytics-hero-top{flex-direction:column}.analytics-actions{flex-wrap:wrap}}
+
+
+
+/* ─── ANALYTICS V2 FIX: BETTER POSITIONING + REAL LOGIC ───────────── */
+.analytics-v2{display:flex;flex-direction:column;gap:18px;max-width:1560px;margin:0 auto;padding-bottom:14px}
+.analytics-v2 *{box-sizing:border-box}
+.analytics-command{position:relative;overflow:hidden;border-radius:26px;border:1px solid rgba(255,255,255,.09);background:radial-gradient(circle at 13% 0%,rgba(255,43,43,.18),transparent 31%),radial-gradient(circle at 88% -12%,rgba(111,72,255,.23),transparent 36%),linear-gradient(135deg,rgba(255,255,255,.065),rgba(255,255,255,.018));box-shadow:0 28px 90px rgba(0,0,0,.36);padding:22px}
+.analytics-command::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.04) 42%,transparent 64%);transform:translateX(-120%);animation:v2Sheen 7s ease-in-out infinite;pointer-events:none}
+.av2-head{position:relative;z-index:2;display:grid;grid-template-columns:minmax(360px,1fr) auto;gap:24px;align-items:start;margin-bottom:20px}
+.av2-title-wrap{display:flex;align-items:flex-start;gap:16px;min-width:0}.av2-icon{width:54px;height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,rgba(255,43,43,.18),rgba(125,92,255,.12));border:1px solid rgba(255,255,255,.11);color:#ff5a5a;box-shadow:0 0 34px rgba(255,43,43,.16);flex:0 0 auto}.av2-eyebrow{display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,43,43,.10);border:1px solid rgba(255,43,43,.22);color:#ff7474;font-size:10px;font-weight:950;text-transform:uppercase;letter-spacing:.5px}.av2-eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 12px rgba(255,43,43,.8)}.av2-title{font-size:34px;font-weight:950;letter-spacing:-1.3px;line-height:1.05;margin-top:9px;color:#fff}.av2-sub{font-size:13px;line-height:1.5;color:#9e9ea7;max-width:700px;margin-top:8px}.av2-actions{display:flex;align-items:center;gap:9px;justify-content:flex-end;flex-wrap:wrap}.av2-pill{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.085);font-size:12px;font-weight:850;color:#e7e7ea;white-space:nowrap}.av2-pill.live{background:rgba(85,216,95,.09);border-color:rgba(85,216,95,.18);color:#55d85f}.av2-pill.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#55d85f;box-shadow:0 0 13px rgba(85,216,95,.9)}
+.av2-scoreboard{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr .95fr .9fr .9fr;gap:12px}.av2-kpi{position:relative;overflow:hidden;min-height:118px;border-radius:20px;padding:16px 16px 15px;background:linear-gradient(180deg,rgba(13,14,18,.86),rgba(7,8,11,.90));border:1px solid rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);display:flex;flex-direction:column;justify-content:space-between}.av2-kpi::after{content:"";position:absolute;right:-35px;top:-45px;width:135px;height:135px;border-radius:50%;background:var(--glow);filter:blur(18px);opacity:.88}.av2-kpi-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.av2-kpi-label{font-size:11px;color:#9a9aa4;font-weight:850;text-transform:uppercase;letter-spacing:.45px}.av2-kpi-icon{width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075);display:flex;align-items:center;justify-content:center;color:var(--c);box-shadow:0 0 20px var(--glow)}.av2-kpi-main{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.av2-kpi-value{font-size:34px;line-height:.92;font-weight:950;letter-spacing:-1px;color:#fff}.av2-kpi-value small{font-size:18px;color:#bfc0c8}.av2-kpi-trend{height:28px;padding:0 9px;border-radius:999px;display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);font-size:11px;font-weight:900;color:var(--c);white-space:nowrap}.av2-kpi-foot{position:relative;z-index:1;margin-top:9px;font-size:11px;color:#777982;font-weight:750}.av2-kpi.good .av2-kpi-trend{color:#55d85f}.av2-kpi.warn .av2-kpi-trend{color:#f6a12a}
+.av2-main{display:grid;grid-template-columns:minmax(620px,1.35fr) minmax(360px,.65fr);gap:18px;align-items:stretch}.av2-panel{position:relative;overflow:hidden;border-radius:24px;border:1px solid rgba(255,255,255,.085);background:linear-gradient(180deg,rgba(255,255,255,.047),rgba(255,255,255,.018));box-shadow:0 24px 80px rgba(0,0,0,.28)}.av2-panel::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 0%,rgba(255,43,43,.10),transparent 35%),radial-gradient(circle at 100% 20%,rgba(74,158,255,.08),transparent 30%);pointer-events:none}.av2-panel-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 22px 0}.av2-panel-title{font-size:18px;font-weight:950;letter-spacing:-.55px;color:#fff}.av2-panel-sub{font-size:12px;color:#8d8d96;margin-top:4px}.av2-segment{display:flex;align-items:center;gap:6px;padding:4px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:999px}.av2-segment button{height:28px;padding:0 11px;border-radius:999px;background:transparent;color:#85858d;font-size:11px;font-weight:900}.av2-segment button.active{background:rgba(255,43,43,.16);color:#fff;box-shadow:0 0 18px rgba(255,43,43,.10)}
+.av2-chart{position:relative;z-index:1;height:342px;margin:18px 20px 20px;border-radius:20px;border:1px solid rgba(255,255,255,.06);background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.24));overflow:hidden;padding:26px 18px 44px 46px}.av2-chart-grid{position:absolute;inset:26px 18px 44px 46px;display:grid;grid-template-rows:repeat(4,1fr);pointer-events:none}.av2-chart-grid i{border-top:1px dashed rgba(255,255,255,.055)}.av2-yaxis{position:absolute;top:22px;left:14px;bottom:44px;width:28px;display:flex;flex-direction:column;justify-content:space-between;color:#61616a;font-size:10px;font-weight:800;text-align:right}.av2-bars{position:relative;height:100%;display:flex;align-items:flex-end;gap:8px}.av2-bar{flex:1;min-width:13px;height:100%;position:relative;display:flex;align-items:flex-end;justify-content:center}.av2-bar span{width:100%;max-width:28px;height:var(--h);border-radius:10px 10px 5px 5px;background:linear-gradient(180deg,#ff6262,#ff3030 42%,rgba(255,43,43,.36));box-shadow:0 0 22px rgba(255,43,43,.24);animation:v2Bar .88s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i)*25ms)}.av2-bar label{position:absolute;bottom:-26px;color:#696972;font-size:10px;font-weight:850}.av2-bar.today span{background:linear-gradient(180deg,#fff,#ff5a5a 18%,#ff3030 54%,rgba(255,43,43,.40));box-shadow:0 0 34px rgba(255,43,43,.55)}.av2-bar.today::before{content:"Today";position:absolute;top:8px;transform:translateY(-100%);background:rgba(255,43,43,.16);border:1px solid rgba(255,43,43,.25);color:#ff9b9b;border-radius:999px;padding:3px 7px;font-size:9px;font-weight:950}.av2-chart-note{position:absolute;right:18px;top:16px;display:flex;gap:9px;align-items:center}.av2-note{height:26px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);font-size:10px;font-weight:900;color:#bcbcc3}.av2-note b{color:#fff}.av2-route-body{position:relative;z-index:1;padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px}.av2-route{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:17px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055);transition:.2s ease}.av2-route:hover{transform:translateX(4px);border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.052)}.av2-rank{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,43,43,.11);border:1px solid rgba(255,43,43,.18);color:#ff6868;font-weight:950}.av2-route-name{font-size:13px;font-weight:950;color:#f4f4f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.av2-route-meta{margin-top:3px;font-size:11px;color:#82828b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.av2-route-value{text-align:right;font-size:14px;font-weight:950;color:#fff;white-space:nowrap}.av2-route-value small{display:block;font-size:10px;color:#73737c;font-weight:850;margin-top:2px}.av2-route-track{grid-column:2/4;height:6px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.075)}.av2-route-track span{display:block;height:100%;width:var(--w);border-radius:999px;background:linear-gradient(90deg,#ff3333,#ff8a3b);box-shadow:0 0 15px rgba(255,43,43,.35);animation:progressGrow 1s ease both}.av2-route-status{display:inline-flex;margin-top:6px;height:20px;align-items:center;gap:5px;padding:0 8px;border-radius:999px;background:rgba(85,216,95,.08);color:#55d85f;font-size:10px;font-weight:900}.av2-route-status.warn{background:rgba(246,161,42,.10);color:#f6a12a}.av2-route-status::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.av2-bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}.av2-mini{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.043),rgba(255,255,255,.016));box-shadow:0 20px 65px rgba(0,0,0,.24);padding:18px}.av2-mini-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:15px;font-weight:950;color:#fff}.av2-mini-title span{font-size:11px;color:#7d7d86;font-weight:850}.av2-split-row,.av2-fleet-row{display:grid;grid-template-columns:minmax(88px,1fr) minmax(96px,1.4fr) 42px;align-items:center;gap:10px;margin-bottom:12px}.av2-split-row:last-child,.av2-fleet-row:last-child{margin-bottom:0}.av2-name{font-size:12px;color:#d7d7dd;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.av2-pct{text-align:right;font-size:11px;color:#8f8f98;font-weight:900}.av2-line{height:7px;border-radius:999px;background:rgba(255,255,255,.075);overflow:hidden}.av2-line span{display:block;height:100%;width:var(--w);border-radius:999px;background:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c),transparent 64%);animation:progressGrow 1s ease both}.av2-peak{height:170px;display:flex;align-items:flex-end;gap:9px;padding-top:10px}.av2-peak-col{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px}.av2-peak-col span{width:100%;min-width:13px;border-radius:999px 999px 6px 6px;height:var(--h);background:linear-gradient(180deg,#ff7373,#ff3030 60%,rgba(255,43,43,.36));box-shadow:0 0 20px rgba(255,43,43,.22);animation:v2Bar .85s ease both}.av2-peak-col.hot span{background:linear-gradient(180deg,#fff,#ff5a5a 20%,rgba(255,43,43,.44));box-shadow:0 0 28px rgba(255,43,43,.48)}.av2-peak-col label{font-size:9px;color:#777780;font-weight:850;white-space:nowrap}.av2-fleet-row{grid-template-columns:54px 1fr 48px}.av2-fleet-state{font-size:11px;color:#8b8b94;font-weight:900;text-align:right;white-space:nowrap}.av2-mini-footer{margin-top:13px;padding-top:12px;border-top:1px solid rgba(255,255,255,.065);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:#85858e;font-weight:800}.av2-mini-footer b{color:#fff}.analytics-v2 .analytics-panel,.analytics-v2 .analytics-kpi{min-width:0}@keyframes v2Sheen{0%,58%{transform:translateX(-120%)}88%,100%{transform:translateX(120%)}}@keyframes v2Bar{from{height:0;opacity:.35}to{height:var(--h);opacity:1}}
+@media(max-width:1320px){.av2-scoreboard{grid-template-columns:repeat(2,1fr)}.av2-main{grid-template-columns:1fr}.av2-bottom{grid-template-columns:1fr 1fr}.av2-head{grid-template-columns:1fr}.av2-actions{justify-content:flex-start}.av2-chart{height:320px}}
+@media(max-width:780px){.analytics-v2{gap:14px}.analytics-command{padding:18px}.av2-scoreboard,.av2-bottom{grid-template-columns:1fr}.av2-title{font-size:28px}.av2-title-wrap{gap:12px}.av2-icon{width:48px;height:48px}.av2-chart{padding-left:36px}.av2-yaxis{left:6px}.av2-panel-head{flex-direction:column}.av2-segment{align-self:flex-start}.av2-main{grid-template-columns:1fr}.av2-bars{gap:5px}.av2-chart-note{display:none}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">UniTransit</div>
+        <div class="logo-sub">Transport Management</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-section">Operations</div>
+      <div class="nav-item" onclick="showPage('vehicles')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/><path d="M5 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+        Vehicles
+        <span class="nav-badge warning">3</span>
+      </div>
+      <div class="nav-item" onclick="showPage('routes')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/></svg>
+        Routes
+      </div>
+      <div class="nav-item" onclick="showPage('schedule')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Schedule
+      </div>
+      <div class="nav-item" onclick="showPage('trips')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Trips
+        <span class="nav-badge">12</span>
+      </div>
+      <div class="nav-section">Management</div>
+      <div class="nav-item" onclick="showPage('subscriptions')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Subscriptions
+      </div>
+      <div class="nav-item" onclick="showPage('incidents')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Incidents
+        <span class="nav-badge">5</span>
+      </div>
+      <div class="nav-item" onclick="showPage('users')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Users
+      </div>
+      <div class="nav-section">Insights</div>
+      <div class="nav-item" onclick="showPage('analytics')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar">JD</div>
+        <div>
+          <div class="user-name">James Doe</div>
+          <div class="user-role">Administrator</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="page-title">Dashboard</div>
+        <div class="topbar-breadcrumb" id="page-bread">Overview · Live status</div>
+      </div>
+      <div class="topbar-search">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search routes, vehicles, students…">
+      </div>
+      <div class="topbar-actions">
+        <div class="date-chip">14 May 2026</div>
+        <button class="icon-btn" title="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot"></span>
+        </button>
+        <button class="icon-btn" title="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- CONTENT AREA -->
+    <div class="content" id="content-area">
+      <!-- Pages injected here -->
+    </div>
+  </main>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────
+const routes = [
+  {id:'R01',name:'Campus Loop North',stops:8,distance:'4.2km',buses:3,active:true,efficiency:94},
+  {id:'R02',name:'Engineering–Medical',stops:12,distance:'7.8km',buses:4,active:true,efficiency:87},
+  {id:'R03',name:'Dorms–Main Gate',stops:5,distance:'3.1km',buses:2,active:false,efficiency:91},
+  {id:'R04',name:'Sports Complex Express',stops:6,distance:'5.5km',buses:2,active:true,efficiency:78},
+  {id:'R05',name:'Library Shuttle',stops:4,distance:'2.3km',buses:1,active:true,efficiency:96},
+];
+const buses = [
+  {id:'BUS-001',plate:'UNI-001',driver:'Marcus A.',route:'R01',status:'active',capacity:48,occupancy:82,fuel:67,lat:53,lng:24,issue:null},
+  {id:'BUS-002',plate:'UNI-002',driver:'Priya K.',route:'R02',status:'active',capacity:52,occupancy:91,fuel:45,lat:38,lng:58,issue:null},
+  {id:'BUS-003',plate:'UNI-003',driver:'Ahmed S.',route:'R02',status:'maintenance',capacity:48,occupancy:0,fuel:12,lat:70,lng:35,issue:'Engine check required'},
+  {id:'BUS-004',plate:'UNI-004',driver:'Lisa M.',route:'R04',status:'active',capacity:44,occupancy:73,fuel:88,lat:22,lng:68,issue:null},
+  {id:'BUS-005',plate:'UNI-005',driver:'Tom R.',route:'R01',status:'idle',capacity:52,occupancy:0,fuel:100,lat:55,lng:15,issue:null},
+  {id:'BUS-006',plate:'UNI-006',driver:'Unassigned',route:'—',status:'maintenance',capacity:48,occupancy:0,fuel:30,lat:80,lng:80,issue:'Brake inspection'},
+  {id:'BUS-007',plate:'UNI-007',driver:'Clara N.',route:'R05',status:'active',capacity:32,occupancy:56,fuel:78,lat:45,lng:45,issue:null},
+];
+const trips = [
+  {id:'TRP-2841',route:'Campus Loop North',driver:'Marcus A.',bus:'UNI-001',status:'in-progress',progress:63,eta:'08:42',passengers:39,startTime:'07:55'},
+  {id:'TRP-2842',route:'Engineering–Medical',driver:'Priya K.',bus:'UNI-002',status:'in-progress',progress:41,eta:'09:05',passengers:47,startTime:'08:10'},
+  {id:'TRP-2843',route:'Sports Complex Express',driver:'Lisa M.',bus:'UNI-004',status:'in-progress',progress:88,eta:'08:35',passengers:32,startTime:'08:00'},
+  {id:'TRP-2844',route:'Library Shuttle',driver:'Clara N.',bus:'UNI-007',status:'in-progress',progress:20,eta:'09:15',passengers:18,startTime:'08:25'},
+  {id:'TRP-2835',route:'Campus Loop North',driver:'Marcus A.',bus:'UNI-001',status:'completed',progress:100,eta:'—',passengers:41,startTime:'07:00'},
+  {id:'TRP-2836',route:'Dorms–Main Gate',driver:'Tom R.',bus:'UNI-005',status:'completed',progress:100,eta:'—',passengers:28,startTime:'07:15'},
+  {id:'TRP-2837',route:'Engineering–Medical',driver:'Ahmed S.',bus:'UNI-003',status:'cancelled',progress:0,eta:'—',passengers:0,startTime:'07:30'},
+];
+const incidents = [
+  {id:'INC-041',type:'Mechanical',title:'Engine warning light — BUS-003',bus:'UNI-003',route:'R02',severity:'high',time:'07:32',status:'open',desc:'Driver reported engine check light during pre-trip inspection.'},
+  {id:'INC-040',type:'Delay',title:'Traffic delay on Route R04',bus:'UNI-004',route:'R04',severity:'medium',time:'08:01',status:'monitoring',desc:'Estimated 12-minute delay due to construction on University Ave.'},
+  {id:'INC-039',type:'Overcrowding',title:'Overcapacity alert — BUS-002',bus:'UNI-002',route:'R02',severity:'medium',time:'08:14',status:'open',desc:'Passenger count exceeded 90% threshold.'},
+  {id:'INC-038',type:'Accident',title:'Minor collision in parking zone B',bus:'UNI-005',route:'—',severity:'high',time:'07:50',status:'resolved',desc:'Minor fender contact in parking area, no injuries, filed report.'},
+  {id:'INC-037',type:'Fuel',title:'Low fuel alert — BUS-003',bus:'UNI-003',route:'R02',severity:'low',time:'07:20',status:'resolved',desc:'Fuel below 15% threshold. Refueling scheduled.'},
+];
+const students = [
+  {id:'STU-1001',name:'Alex Chen',email:'a.chen@uni.edu',route:'R01',plan:'Semester',status:'active',joined:'Jan 2026'},
+  {id:'STU-1002',name:'Maria Santos',email:'m.santos@uni.edu',route:'R02',plan:'Annual',status:'active',joined:'Sep 2025'},
+  {id:'STU-1003',name:'James Park',email:'j.park@uni.edu',route:'R04',plan:'Monthly',status:'pending',joined:'May 2026'},
+  {id:'STU-1004',name:'Fatima Al-Rashid',email:'f.rashid@uni.edu',route:'R01',plan:'Semester',status:'active',joined:'Jan 2026'},
+  {id:'STU-1005',name:'Lucas Schmidt',email:'l.schmidt@uni.edu',route:'R05',plan:'Annual',status:'suspended',joined:'Sep 2024'},
+  {id:'STU-1006',name:'Yuki Tanaka',email:'y.tanaka@uni.edu',route:'R02',plan:'Semester',status:'active',joined:'Jan 2026'},
+];
+const users = [
+  {id:'ADM-01',name:'James Doe',email:'j.doe@uni.edu',role:'Administrator',status:'active',lastLogin:'Today 08:01'},
+  {id:'DRV-01',name:'Marcus Adams',email:'m.adams@uni.edu',role:'Driver',status:'active',lastLogin:'Today 07:50'},
+  {id:'DRV-02',name:'Priya Kumar',email:'p.kumar@uni.edu',role:'Driver',status:'active',lastLogin:'Today 08:08'},
+  {id:'DRV-03',name:'Ahmed Salem',email:'a.salem@uni.edu',role:'Driver',status:'inactive',lastLogin:'Today 07:28'},
+  {id:'DRV-04',name:'Lisa Mueller',email:'l.mueller@uni.edu',role:'Driver',status:'active',lastLogin:'Today 07:55'},
+  {id:'ADM-02',name:'Sarah Johnson',email:'s.johnson@uni.edu',role:'Supervisor',status:'active',lastLogin:'Yesterday 17:30'},
+];
+
+// ─── UTILS ───────────────────────────────────────────────────────────
+function statusBadge(s){
+  const map={
+    'active':'<span class="badge success"><span class="badge-dot" style="background:var(--success)"></span>Active</span>',
+    'in-progress':'<span class="badge info"><span class="badge-dot" style="background:var(--info)"></span>In Progress</span>',
+    'idle':'<span class="badge neutral"><span class="badge-dot" style="background:var(--text2)"></span>Idle</span>',
+    'maintenance':'<span class="badge warning"><span class="badge-dot" style="background:var(--warning)"></span>Maintenance</span>',
+    'completed':'<span class="badge success">Completed</span>',
+    'cancelled':'<span class="badge danger">Cancelled</span>',
+    'open':'<span class="badge danger">Open</span>',
+    'monitoring':'<span class="badge warning">Monitoring</span>',
+    'resolved':'<span class="badge success">Resolved</span>',
+    'pending':'<span class="badge warning">Pending</span>',
+    'suspended':'<span class="badge danger">Suspended</span>',
+    'inactive':'<span class="badge neutral">Inactive</span>',
+  };
+  return map[s]||`<span class="badge neutral">${s}</span>`;
+}
+function severityBadge(s){
+  const map={high:'danger',medium:'warning',low:'info'};
+  return `<span class="badge ${map[s]||'neutral'}">${s}</span>`;
+}
+function progressBar(pct,color='red'){
+  return `<div class="progress-bar"><div class="progress-fill ${color}" style="width:${pct}%"></div></div>`;
+}
+
+function busIcon(size=20, extraClass=''){
+  return `<span class="vehicle-icon ${extraClass}" aria-hidden="true">
+    <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="3" width="16" height="15" rx="4" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M7.2 6.2h9.6M7.2 9.4h9.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M6.8 13.2h10.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="8" cy="18.3" r="1.7" fill="currentColor"/>
+      <circle cx="16" cy="18.3" r="1.7" fill="currentColor"/>
+      <path d="M6.2 21h2.6M15.2 21h2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </span>`;
+}
+function mapBusIcon(scale=.9){
+  return `<g class="map-bus-symbol" transform="scale(${scale})">
+    <rect x="-10" y="-9" width="20" height="18" rx="5" fill="#ffffff"/>
+    <path d="M-6.2 -4.8h12.4M-6.2 -1.2h12.4M-6.6 3.2h13.2" stroke="#ff2b2b" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="-5.8" cy="8.2" r="2" fill="#ff2b2b"/>
+    <circle cx="5.8" cy="8.2" r="2" fill="#ff2b2b"/>
+  </g>`;
+}
+
+function avColors(name){
+  const colors=['#E8406A','#4A6CF7','#2EC4B6','#F7A74A','#8B5CF6','#48BB78','#FF6B6B','#0EA5E9'];
+  return colors[name.charCodeAt(0)%colors.length];
+}
+function avatar(name,cls='av-32'){
+  const initials=name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+  return `<div class="avatar ${cls}" style="background:${avColors(name)}">${initials}</div>`;
+}
+function sparkline(data,active=data.length-1){
+  return `<div class="sparkline-bar">${data.map((v,i)=>`<div class="spark-b ${i===active?'active':''}" style="height:${v}%"></div>`).join('')}</div>`;
+}
+
+// ─── MAP SVG ─────────────────────────────────────────────────────────
+function renderMap(){
+  return `
+  <div class="algiers-map local-map real-map-card">
+    <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-label="Carte schématique des lignes ETUSA à Alger">
+      <defs>
+        <radialGradient id="bayGlowReal" cx="56%" cy="6%" r="72%"><stop offset="0" stop-color="rgba(63,155,255,.27)"/><stop offset=".42" stop-color="rgba(30,69,111,.12)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+        <linearGradient id="landReal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0f1c"/><stop offset=".56" stop-color="#0a0c14"/><stop offset="1" stop-color="#14111f"/></linearGradient>
+        <filter id="hubGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <rect width="1200" height="520" fill="url(#landReal)"/>
+      <rect width="1200" height="520" fill="url(#bayGlowReal)"/>
+
+      <!-- Baie d'Alger / coastline -->
+      <path d="M0 125 C115 98 235 94 332 111 C444 130 523 79 638 85 C765 91 838 128 952 111 C1040 98 1127 106 1200 92 L1200 0 L0 0 Z" fill="rgba(48,92,132,.34)"/>
+      <path d="M0 139 C118 112 234 110 334 126 C445 146 524 96 640 101 C760 106 838 145 953 126 C1038 112 1126 121 1200 108" stroke="rgba(225,238,255,.20)" stroke-width="1.4" fill="none"/>
+      <text x="810" y="55" class="water-label">BAIE D’ALGER</text>
+
+      <!-- faint city roads -->
+      <g opacity=".72">
+        <path d="M80 330 C230 280 372 255 500 245 C635 235 760 258 920 302 C1010 327 1105 336 1168 322" class="local-road"/>
+        <path d="M110 405 C238 348 336 315 467 291 C610 264 762 280 960 356" class="local-road" opacity=".54"/>
+        <path d="M283 455 C360 372 421 319 516 270 C610 222 701 204 814 206" class="local-road" opacity=".38"/>
+        <path d="M666 440 C638 358 614 296 560 217" class="local-road" opacity=".33"/>
+        <path d="M795 454 C852 394 910 361 1007 344" class="local-road" opacity=".28"/>
+        ${Array.from({length:28},(_,i)=>`<path d="M${35+i*46} ${190+(i%6)*42} C ${88+i*46} ${160+(i%4)*38}, ${135+i*46} ${214+(i%5)*34}, ${178+i*46} ${184+(i%6)*39}" class="local-road thin"/>`).join('')}
+      </g>
+
+      <!-- Route backplates -->
+      <path d="M250 202 C350 184 472 190 576 204 C680 218 760 220 844 194 C926 169 996 163 1068 168" class="etusa-line-bg"/>
+      <path d="M884 190 C828 226 780 250 720 278 C646 312 577 354 510 402" class="etusa-line-bg"/>
+      <path d="M426 205 C360 250 312 296 272 348 C236 395 212 431 183 470" class="etusa-line-bg"/>
+      <path d="M326 286 C274 323 218 371 161 432" class="etusa-line-bg"/>
+      <path d="M510 402 C426 405 340 422 255 452" class="etusa-line-bg"/>
+      <path d="M884 190 C940 202 992 226 1048 264 C1090 293 1128 328 1160 366" class="etusa-line-bg"/>
+
+      <!-- Real-world referenced ETUSA corridors, schematic not geographic GPS -->
+      <path id="line98" d="M1068 168 C996 163 926 169 844 194 C760 220 680 218 576 204 C472 190 350 184 250 202" class="etusa-line l98"/>
+      <path id="line19" d="M884 190 C812 206 745 211 672 204 C598 197 522 190 442 188" class="etusa-line l19"/>
+      <path id="line54" d="M884 190 C828 226 780 250 720 278 C646 312 577 354 510 402" class="etusa-line l54"/>
+      <path id="line51" d="M510 402 C456 362 396 325 326 286 C274 323 218 371 161 432" class="etusa-line l51"/>
+      <path id="line732" d="M510 402 C426 405 340 422 255 452" class="etusa-line l732"/>
+      <path id="line627" d="M884 190 C940 202 992 226 1048 264 C1090 293 1128 328 1160 366" class="etusa-line l627"/>
+
+      <!-- glow copies -->
+      <path d="M1068 168 C996 163 926 169 844 194 C760 220 680 218 576 204 C472 190 350 184 250 202" stroke="#ff4662" stroke-width="13" class="route-glow" fill="none"/>
+      <path d="M884 190 C828 226 780 250 720 278 C646 312 577 354 510 402" stroke="#35e2a9" stroke-width="12" class="route-glow" fill="none"/>
+
+      <!-- moving buses -->
+      <g class="moving-bus"><animateMotion dur="14s" repeatCount="indefinite" rotate="auto"><mpath href="#line98"/></animateMotion>${mapBusIcon(.65)}</g>
+      <g class="moving-bus"><animateMotion dur="12s" repeatCount="indefinite" rotate="auto" begin="-4s"><mpath href="#line54"/></animateMotion>${mapBusIcon(.62)}</g>
+      <g class="moving-bus"><animateMotion dur="13.5s" repeatCount="indefinite" rotate="auto" begin="-7s"><mpath href="#line627"/></animateMotion>${mapBusIcon(.56)}</g>
+
+      <!-- station nodes -->
+      <g filter="url(#hubGlow)">
+        <circle cx="884" cy="190" r="22" fill="rgba(255,255,255,.07)" class="real-pulse"/><circle cx="884" cy="190" r="9" class="interchange"/>
+        <circle cx="1068" cy="168" r="15" fill="rgba(255,70,98,.10)" class="real-pulse"/><circle cx="1068" cy="168" r="6" class="stop-core red"/>
+        <circle cx="844" cy="194" r="5.5" class="stop-core red"/><circle cx="760" cy="220" r="5.5" class="stop-core red"/><circle cx="680" cy="218" r="5.5" class="stop-core red"/><circle cx="576" cy="204" r="5.5" class="stop-core red"/><circle cx="472" cy="190" r="5.5" class="stop-core red"/><circle cx="250" cy="202" r="7" class="stop-core red"/>
+        <circle cx="442" cy="188" r="7" class="stop-core blue"/><circle cx="720" cy="278" r="5.5" class="stop-core green"/><circle cx="646" cy="312" r="5.5" class="stop-core green"/><circle cx="510" cy="402" r="9" class="interchange"/>
+        <circle cx="326" cy="286" r="7" class="stop-core purple"/><circle cx="161" cy="432" r="7" class="stop-core purple"/><circle cx="255" cy="452" r="7" class="stop-core orange"/>
+        <circle cx="1048" cy="264" r="5.5" class="stop-core"/><circle cx="1160" cy="366" r="7" class="stop-core"/>
+      </g>
+
+      <!-- stop labels -->
+      <text x="1079" y="157" class="stop-label hub">Bab Ezzouar</text>
+      <text x="1080" y="177" class="stop-label mini">USTHB / Les Hôtels</text>
+      <text x="888" y="177" class="stop-label hub">Alger-Centre</text>
+      <text x="894" y="202" class="stop-label mini">Grande Poste / Tafourah</text>
+      <text x="788" y="206" class="stop-label mini">Belouizdad</text>
+      <text x="690" y="238" class="stop-label mini">Hussein Dey</text>
+      <text x="578" y="224" class="stop-label mini">Caroubier</text>
+      <text x="468" y="178" class="stop-label mini">Mohammadia</text>
+      <text x="190" y="193" class="stop-label hub">Bab El Oued</text>
+      <text x="198" y="214" class="stop-label mini">Place Ferhani</text>
+      <text x="394" y="177" class="stop-label mini">Aïssat Idir</text>
+      <text x="724" y="272" class="stop-label mini">Ben Aknoun</text>
+      <text x="650" y="306" class="stop-label mini">Dély Ibrahim</text>
+      <text x="512" y="390" class="stop-label hub">Ouled Fayet</text>
+      <text x="273" y="281" class="stop-label mini">Chevalley</text>
+      <text x="98" y="425" class="stop-label hub">Bouzaréah</text>
+      <text x="198" y="472" class="stop-label hub">Sidi Abdellah</text>
+      <text x="1044" y="282" class="stop-label mini">Hammadi</text>
+      <text x="1128" y="388" class="stop-label hub">Rouïba</text>
+
+      <!-- line labels -->
+      <foreignObject x="981" y="126" width="110" height="30"><div xmlns="http://www.w3.org/1999/xhtml" class="line-badge red">98</div></foreignObject>
+      <text x="965" y="146" class="bus-line-label red">Bab Ezzouar → Bab El Oued</text>
+      <foreignObject x="506" y="156" width="110" height="30"><div xmlns="http://www.w3.org/1999/xhtml" class="line-badge blue">19</div></foreignObject>
+      <text x="546" y="174" class="bus-line-label blue">Aïssat Idir → Bab Ezzouar</text>
+      <foreignObject x="734" y="305" width="110" height="30"><div xmlns="http://www.w3.org/1999/xhtml" class="line-badge green">54</div></foreignObject>
+      <text x="774" y="323" class="bus-line-label green">Grande Poste → Ouled Fayet</text>
+      <foreignObject x="232" y="325" width="110" height="30"><div xmlns="http://www.w3.org/1999/xhtml" class="line-badge purple">51</div></foreignObject>
+      <text x="270" y="344" class="bus-line-label purple">Chevalley → Ouled Fayet</text>
+      <foreignObject x="320" y="430" width="115" height="30"><div xmlns="http://www.w3.org/1999/xhtml" class="line-badge orange">732</div></foreignObject>
+      <text x="374" y="449" class="bus-line-label orange">Sidi Abdellah → Station 2 Mai</text>
+      <foreignObject x="1008" y="304" width="115" height="30"><div xmlns="http://www.w3.org/1999/xhtml" class="line-badge gray">627</div></foreignObject>
+      <text x="1054" y="324" class="bus-line-label">Hammadi → Rouïba</text>
+
+      <!-- premium active bubbles -->
+      <g transform="translate(1068 168)" class="marker-bubble green"><circle class="halo" r="31"/><circle r="16"/>${mapBusIcon(.78)}</g>
+      <g transform="translate(884 190)" class="marker-bubble dark" style="animation-delay:-.9s"><circle class="halo" r="28" fill="rgba(255,255,255,.10)"/><circle r="15"/>${mapBusIcon(.72)}</g>
+      <g transform="translate(510 402)" class="marker-bubble green" style="animation-delay:-1.7s"><circle class="halo" r="30"/><circle r="16"/>${mapBusIcon(.76)}</g>
+      <g transform="translate(250 202)" class="marker-bubble red" style="animation-delay:-2.2s"><circle class="halo" r="30"/><circle r="16"/>${mapBusIcon(.74)}</g>
+    </svg>
+    <div class="map-heading"><div><div class="map-heading-title">Carte ETUSA — lignes réelles Alger</div><div class="real-map-subtitle">Schéma basé sur corridors publics, non GPS exact</div></div><span class="live-chip">Live</span></div>
+    <div class="map-source-pill"><span class="source-dot"></span>ETUSA · Bab Ezzouar · Grande Poste · Dély Ibrahim · Ouled Fayet</div>
+    <button class="map-full-btn">⛶ &nbsp; Plein écran</button>
+    <div class="map-legend">
+      <div class="legend-item"><span class="legend-dot red"></span>L98 Est–Centre–Ouest</div>
+      <div class="legend-item"><span class="legend-dot green"></span>L54 Axe Ouest</div>
+      <div class="legend-item"><span class="legend-dot orange"></span>Sidi Abdellah</div>
+    </div>
+    <div class="map-note-chip">Lignes 19 · 51 · 54 · 98 · 627 · 732</div>
+    <div class="map-controls"><button>+</button><button>−</button></div>
+  </div>`;
+}
+
+
+// ─── PAGES ───────────────────────────────────────────────────────────
+const pages = {};
+
+pages.dashboard = ()=>`
+<div class="page command-dashboard">
+  <section class="command-hero">
+    <div>
+      <div class="command-eyebrow">University transport control room</div>
+      <div class="command-title">Live mobility dashboard</div>
+      <div class="command-subtitle">Vue globale du réseau, des bus, des incidents et des prochains départs. Même style premium, mais disposition plus “control center”.</div>
+    </div>
+    <div class="command-quick">
+      <div class="quick-tile green"><div class="quick-value">8/32</div><div class="quick-label">BUS EN SERVICE</div></div>
+      <div class="quick-tile orange"><div class="quick-value">1</div><div class="quick-label">MAINTENANCE</div></div>
+      <div class="quick-tile red"><div class="quick-value">2</div><div class="quick-label">INCIDENTS</div></div>
+      <div class="quick-tile blue"><div class="quick-value">72%</div><div class="quick-label">TRAJETS RÉALISÉS</div></div>
+    </div>
+  </section>
+
+  <div class="trango-map-card final-map command-map">${renderMap()}</div>
+
+  <aside class="command-control">
+    <div class="trango-card control-card" style="animation-delay:.06s">
+      <div class="section-head"><div class="section-title">État du réseau</div><div class="gear">⚙</div></div>
+      <div class="control-stats">
+        <div class="control-stat"><div class="control-icon green">${busIcon(22,'large')}</div><div><div class="control-name">Bus en service</div><div class="control-desc">25% de la flotte active</div></div><div class="control-num green">8</div></div>
+        <div class="control-stat"><div class="control-icon orange">🔧</div><div><div class="control-name">Bus en réparation</div><div class="control-desc">Maintenance planifiée</div></div><div class="control-num orange">1</div></div>
+        <div class="control-stat"><div class="control-icon red">⚠</div><div><div class="control-name">Incidents signalés</div><div class="control-desc">2 dossiers à traiter</div></div><div class="control-num red">2</div></div>
+      </div>
+      <div class="mini-actions"><button class="trango-btn clean">⌁ CARTE</button><button class="trango-btn clean">⌘ TRAJETS</button></div>
+    </div>
+
+    <div class="command-metrics">
+      <div class="trango-card metric" style="animation-delay:.12s"><div class="big-percent" style="color:#55d85f">84<span>%</span></div><div class="metric-label">Occupation moyenne</div><div class="metric-sub">7 derniers jours</div><svg class="spark-green" viewBox="0 0 120 60"><path d="M2 48 C20 38 30 18 48 32 S72 42 86 22 S104 18 116 5" fill="none" stroke="#55d85f" stroke-width="2.4"/><path d="M2 56 C20 46 30 26 48 40 S72 50 86 30 S104 26 116 14" fill="none" stroke="rgba(85,216,95,.32)" stroke-width="1" stroke-dasharray="3 3"/></svg></div>
+      <div class="trango-card metric" style="animation-delay:.16s"><div class="big-percent" style="color:#338df6">72<span>%</span></div><div class="metric-label">Trajets réalisés</div><div class="metric-sub">Horaires planifiés</div><div class="donut blue"></div></div>
+    </div>
+
+    <div class="trango-card wide command-notif-mini" style="animation-delay:.2s">
+      <div class="section-head"><div class="section-title">Alertes rapides <span class="glow-badge">3</span></div></div>
+      <div class="notif-list clean">
+        <div class="notif-item"><div class="notif-icon green">${busIcon(22,'large')}</div><div><div class="notif-title">Nouveau bus ajouté</div><div class="notif-desc">Bus 9876 16 75 intégré</div></div><div class="notif-dot green"></div></div>
+        <div class="notif-item"><div class="notif-icon red">⚠</div><div><div class="notif-title">Incident ligne 04</div><div class="notif-desc">Retard important signalé</div></div><div class="notif-dot red"></div></div>
+        <div class="notif-item"><div class="notif-icon orange">🔧</div><div><div class="notif-title">Maintenance demain</div><div class="notif-desc">Bus 1234 16 75</div></div><div class="notif-dot orange"></div></div>
+      </div>
+      <button class="full-btn clean">CENTRE D’ALERTES →</button>
+    </div>
+  </aside>
+
+  <section class="trango-card command-trips" style="animation-delay:.18s">
+    <div class="section-head"><div class="section-title">Prochains départs</div><div class="gear">Voir tout →</div></div>
+    <div class="trips-board">
+      ${[
+        ['USTHB','Bab Ezzouar','Ligne 01','07:30','Dans 12 min',82,'green'],
+        ['USTHB','El Harrach','Ligne 02','07:45','Dans 27 min',57,'green'],
+        ['USTHB','Bouzaréah','Ligne 03','08:00','Dans 42 min',46,'green'],
+        ['USTHB','Blida','Ligne 04','08:15','Dans 57 min',39,'orange'],
+        ['USTHB','Tipaza','Ligne 05','08:30','Dans 1h 12 min',34,'white']
+      ].map(t=>`<div class="trip-card-mini"><div class="trip-mini-top"><div class="trip-mini-icon">${busIcon(18,'small')}</div><div class="trip-mini-time">${t[3]}</div></div><div class="trip-mini-route">${t[0]} → ${t[1]}</div><div class="trip-mini-line">${t[2]} · 03-06-2025</div><div class="trip-mini-eta ${t[6]}">${t[4]}</div><div class="trip-progress"><span style="--w:${t[5]}%;width:${t[5]}%"></span></div></div>`).join('')}
+    </div>
+  </section>
+
+  <section class="trango-card wide command-attention" style="animation-delay:.24s">
+    <div class="section-head"><div class="section-title">Éléments nécessitant une attention <span class="glow-badge">13</span></div><div class="gear">⚙</div></div>
+    <div class="attention-table clean"><table><thead><tr><th>Type</th><th>Élément</th><th>Statut</th><th>Priorité</th><th>Assigné à</th><th>Dernière mise à jour</th><th></th></tr></thead><tbody>
+      <tr><td><span class="attention-icon" style="color:#55d85f">${busIcon(16,'small')}</span>Bus</td><td class="td-main">1234 16 75</td><td><span class="priority-badge success">En service</span></td><td><span class="priority-badge normal">Normale</span></td><td>-</td><td>Il y a 5 min</td><td class="row-menu">⋮</td></tr>
+      <tr><td><span class="attention-icon" style="color:#ff3b3b">⚠</span>Incident</td><td class="td-main">Retard ligne 02</td><td><span class="priority-badge danger">Ouvert</span></td><td><span class="priority-badge high">Haute</span></td><td>S. Leon</td><td>Il y a 12 min</td><td class="row-menu">⋮</td></tr>
+      <tr><td><span class="attention-icon" style="color:#f6a12a">🔧</span>Bus</td><td class="td-main">5678 19 16</td><td><span class="priority-badge warning">Maintenance</span></td><td><span class="priority-badge mid">Moyenne</span></td><td>P. Ras</td><td>Il y a 1 h</td><td class="row-menu">⋮</td></tr>
+      <tr><td><span class="attention-icon" style="color:#338df6">▣</span>Abonnement</td><td class="td-main">Étudiant #12345</td><td><span class="priority-badge expired">Expiré</span></td><td><span class="priority-badge normal">Basse</span></td><td>-</td><td>Il y a 2 h</td><td class="row-menu">⋮</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="trango-card wide command-notifications" style="animation-delay:.28s">
+    <div class="section-head"><div class="section-title">Notifications récentes <span class="glow-badge">3</span></div><div class="gear">⚙</div></div>
+    <div class="notif-list clean">
+      <div class="notif-item"><div class="notif-icon green">${busIcon(24,'large')}</div><div><div class="notif-title">Nouveau bus ajouté</div><div class="notif-desc">Bus 9876 16 75 a été ajouté au parc</div></div><div class="notif-time">Il y a 5 min</div><div class="notif-dot green"></div></div>
+      <div class="notif-item"><div class="notif-icon red">⚠</div><div><div class="notif-title">Incident signalé</div><div class="notif-desc">Retard important sur la ligne 04</div></div><div class="notif-time">Il y a 12 min</div><div class="notif-dot red"></div></div>
+      <div class="notif-item"><div class="notif-icon orange">🔧</div><div><div class="notif-title">Maintenance planifiée</div><div class="notif-desc">Bus 1234 16 75 - Maintenance demain</div></div><div class="notif-time">Il y a 1 h</div><div class="notif-dot orange"></div></div>
+    </div>
+  </section>
+</div>`;
+
+pages.vehicles = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div class="filters">
+      <button class="filter-chip active">All Vehicles</button>
+      <button class="filter-chip">Active</button>
+      <button class="filter-chip">Idle</button>
+      <button class="filter-chip">Maintenance</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg> Filter</button>
+      <button class="btn btn-primary">+ Add Vehicle</button>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+    ${buses.map(b=>`
+    <div class="card" style="cursor:pointer;transition:all 0.2s" onmouseenter="this.style.borderColor='rgba(255,255,255,0.12)'" onmouseleave="this.style.borderColor='rgba(255,255,255,0.06)'" onclick="showPage('vehicleDetail')">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:40px;height:40px;border-radius:var(--radius-sm);background:${b.status==='active'?'rgba(139,195,74,0.1)':b.status==='maintenance'?'rgba(255,90,90,0.1)':'rgba(255,255,255,0.04)'};display:flex;align-items:center;justify-content:center;font-size:20px">${busIcon(22,'large')}</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--text)">${b.id}</div>
+            <div style="font-size:11px;color:var(--text3)">${b.plate}</div>
+          </div>
+        </div>
+        ${statusBadge(b.status)}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+        <div style="background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);padding:10px">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px">DRIVER</div>
+          <div style="font-size:12px;font-weight:500;color:var(--text)">${b.driver}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);padding:10px">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px">ROUTE</div>
+          <div style="font-size:12px;font-weight:500;color:var(--text)">${b.route}</div>
+        </div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px"><span>Occupancy</span><span style="color:var(--text);font-weight:600">${b.occupancy}%</span></div>
+        ${progressBar(b.occupancy,b.occupancy>85?'red':b.occupancy>70?'yellow':'green')}
+      </div>
+      <div style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px"><span>Fuel Level</span><span style="color:${b.fuel<20?'var(--danger)':b.fuel<40?'var(--warning)':'var(--text)'};font-weight:600">${b.fuel}%</span></div>
+        ${progressBar(b.fuel,b.fuel<20?'red':b.fuel<40?'yellow':'green')}
+      </div>
+      ${b.issue?`<div style="margin-top:12px;padding:8px 10px;background:var(--danger-bg);border-radius:var(--radius-sm);border:1px solid rgba(255,90,90,0.2);font-size:11px;color:var(--danger)">⚠ ${b.issue}</div>`:''}
+    </div>`).join('')}
+  </div>
+</div>`;
+
+pages.vehicleDetail = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+    <button class="btn btn-ghost btn-sm" onclick="showPage('vehicles')">← Back</button>
+    <div style="width:1px;height:20px;background:var(--border)"></div>
+    <div style="font-size:16px;font-weight:700;color:var(--text)">BUS-001 — UNI-001</div>
+    ${statusBadge('active')}
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm">Edit</button>
+      <button class="btn btn-ghost btn-sm" style="color:var(--danger);border-color:rgba(255,90,90,0.3)">Flag Issue</button>
+    </div>
+  </div>
+  <div class="grid grid-70-30" style="margin-bottom:16px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Vehicle Overview</div></div>
+        <div class="grid grid-4">
+          ${[
+            {label:'Plate',val:'UNI-001'},
+            {label:'Capacity',val:'48 seats'},
+            {label:'Year',val:'2021'},
+            {label:'Type',val:'Standard Bus'},
+            {label:'Engine',val:'Diesel'},
+            {label:'Mileage',val:'84,302 km'},
+            {label:'Last Service',val:'Apr 28, 2026'},
+            {label:'Next Service',val:'Jun 15, 2026'},
+          ].map(f=>`
+          <div style="background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);padding:12px">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px">${f.label}</div>
+            <div style="font-size:13px;font-weight:600;color:var(--text)">${f.val}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Today's Trip History</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Trip ID</th><th>Route</th><th>Departure</th><th>Arrival</th><th>Passengers</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><span class="td-main">TRP-2835</span></td><td>Campus Loop North</td><td>07:00</td><td>07:48</td><td>41</td><td>${statusBadge('completed')}</td></tr>
+              <tr><td><span class="td-main">TRP-2841</span></td><td>Campus Loop North</td><td>07:55</td><td>—</td><td>39</td><td>${statusBadge('in-progress')}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-sm">
+        <div class="card-title" style="margin-bottom:14px">Live Status</div>
+        ${[
+          {label:'Current Driver',val:'Marcus Adams',icon:'👤'},
+          {label:'Current Route',val:'R01 — Campus Loop North',icon:'🛣️'},
+          {label:'Current Stop',val:'Stop 5 — Science Hall',icon:'📍'},
+          {label:'Next Stop ETA',val:'08:42 — Library Sq',icon:'⏱️'},
+          {label:'Occupancy',val:'39 / 48 (82%)',icon:'👥'},
+          {label:'Speed',val:'28 km/h',icon:'🚀'},
+        ].map(s=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:14px">${s.icon}</span>
+          <div>
+            <div style="font-size:10px;color:var(--text3)">${s.label}</div>
+            <div style="font-size:12px;font-weight:600;color:var(--text)">${s.val}</div>
+          </div>
+        </div>`).join('')}
+      </div>
+      <div class="card card-sm">
+        <div class="card-title" style="margin-bottom:12px">Fuel & Condition</div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px"><span>Fuel Level</span><span style="color:var(--text);font-weight:600">67%</span></div>
+          ${progressBar(67,'green')}
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px"><span>Tire Pressure</span><span style="color:var(--success);font-weight:600">OK</span></div>
+          ${progressBar(90,'green')}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+
+pages.routes = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div class="filters">
+      <button class="filter-chip active">All Routes</button>
+      <button class="filter-chip">Active</button>
+      <button class="filter-chip">Inactive</button>
+    </div>
+    <button class="btn btn-primary">+ New Route</button>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Route ID</th><th>Name</th><th>Stops</th><th>Distance</th><th>Buses</th><th>Efficiency</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${routes.map(r=>`
+          <tr>
+            <td><span class="td-main">${r.id}</span></td>
+            <td><span class="td-main">${r.name}</span></td>
+            <td>${r.stops} stops</td>
+            <td>${r.distance}</td>
+            <td>${r.buses} assigned</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:1;max-width:80px">${progressBar(r.efficiency,r.efficiency>90?'green':r.efficiency>80?'red':'yellow')}</div>
+                <span style="font-size:12px;font-weight:600;color:${r.efficiency>90?'var(--success)':r.efficiency>80?'var(--text)':'var(--warning)'}">${r.efficiency}%</span>
+              </div>
+            </td>
+            <td>${statusBadge(r.active?'active':'idle')}</td>
+            <td>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm">View</button>
+                <button class="btn btn-ghost btn-sm">Edit</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="map-section">${renderMap()}</div>
+</div>`;
+
+pages.schedule = ()=>{
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const events={
+    6:[{name:'R01 Morning',cls:'red'},{name:'R02 Express',cls:'blue'}],
+    7:[{name:'R01 AM',cls:'red'},{name:'R03 Shuttle',cls:'green'}],
+    8:[{name:'All Routes',cls:'red'}],
+    9:[{name:'R02 Loop',cls:'blue'},{name:'R04 Sports',cls:'yellow'}],
+    10:[{name:'R05 Library',cls:'green'}],
+    11:[{name:'R01 Eve',cls:'red'},{name:'R02 Late',cls:'blue'},{name:'R03 Night',cls:'yellow'}],
+    12:[{name:'Weekend Svc',cls:'green'}],
+    13:[{name:'R01 AM',cls:'red'}],
+  };
+  const cells=Array.from({length:35},(_,i)=>{
+    const d=i-4;
+    const isOther=d<1||d>31;
+    const isToday=d===14;
+    const evs=events[d]||[];
+    return `<div class="cal-day ${isOther?'other-month':''} ${isToday?'today':''}">
+      <div class="cal-day-num">${isOther?'':d}</div>
+      ${evs.map(e=>`<div class="cal-event ${e.cls}">${e.name}</div>`).join('')}
+    </div>`;
+  });
+  return `<div class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn btn-ghost btn-sm">← Prev</button>
+        <div style="font-size:15px;font-weight:700;color:var(--text)">May 2026</div>
+        <button class="btn btn-ghost btn-sm">Next →</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <div class="filters"><button class="filter-chip active">Month</button><button class="filter-chip">Week</button><button class="filter-chip">Day</button></div>
+        <button class="btn btn-primary">+ Add Schedule</button>
+      </div>
+    </div>
+    <div class="card" style="overflow:hidden;padding:0">
+      <div class="cal-grid">
+        ${days.map(d=>`<div class="cal-header">${d}</div>`).join('')}
+        ${cells.join('')}
+      </div>
+    </div>
+  </div>`;
+};
+
+pages.trips = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div class="filters">
+      <button class="filter-chip active">All</button>
+      <button class="filter-chip">In Progress</button>
+      <button class="filter-chip">Completed</button>
+      <button class="filter-chip">Cancelled</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm">Export</button>
+      <button class="btn btn-primary">+ New Trip</button>
+    </div>
+  </div>
+  <div class="grid grid-4" style="margin-bottom:16px">
+    ${[
+      {label:'Total Today',val:'12',color:'rgba(74,158,255,0.1)'},
+      {label:'In Progress',val:'4',color:'rgba(255,200,87,0.1)'},
+      {label:'Completed',val:'7',color:'rgba(139,195,74,0.1)'},
+      {label:'Cancelled',val:'1',color:'rgba(255,90,90,0.1)'},
+    ].map(k=>`
+    <div class="card card-sm" style="background:var(--card2)">
+      <div style="font-size:22px;font-weight:700;color:var(--text)">${k.val}</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">${k.label}</div>
+    </div>`).join('')}
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Trip ID</th><th>Route</th><th>Driver</th><th>Bus</th><th>Departure</th><th>Passengers</th><th>Progress</th><th>ETA</th><th>Status</th></tr></thead>
+        <tbody>
+          ${trips.map(t=>`
+          <tr style="cursor:pointer" onclick="showPage('tripDetail')">
+            <td><span class="td-main">${t.id}</span></td>
+            <td><span class="td-main">${t.route}</span></td>
+            <td>${t.driver}</td>
+            <td>${t.bus}</td>
+            <td>${t.startTime}</td>
+            <td>${t.passengers}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:1;max-width:80px">${progressBar(t.progress,t.status==='cancelled'?'red':t.status==='completed'?'green':'red')}</div>
+                <span style="font-size:11px;color:var(--text2)">${t.progress}%</span>
+              </div>
+            </td>
+            <td>${t.eta}</td>
+            <td>${statusBadge(t.status)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>`;
+
+pages.tripDetail = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+    <button class="btn btn-ghost btn-sm" onclick="showPage('trips')">← Back</button>
+    <div style="width:1px;height:20px;background:var(--border)"></div>
+    <div style="font-size:16px;font-weight:700;color:var(--text)">Trip TRP-2841</div>
+    ${statusBadge('in-progress')}
+  </div>
+  <div class="grid grid-70-30" style="align-items:start">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="map-section" style="min-height:240px">${renderMap()}</div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Stop Progress</div></div>
+        ${[
+          {stop:'Main Gate',time:'07:55',done:true,pax:12},
+          {stop:'Engineering Hall',time:'08:02',done:true,pax:8},
+          {stop:'Library Square',time:'08:10',done:true,pax:6},
+          {stop:'Science Block',time:'08:18',done:true,pax:5},
+          {stop:'Student Union',time:'08:28',active:true,pax:4},
+          {stop:'Dormitories A',time:'08:35',done:false,pax:0},
+          {stop:'Sports Complex',time:'08:40',done:false,pax:0},
+          {stop:'Main Gate (Return)',time:'08:48',done:false,pax:0},
+        ].map((s,i)=>`
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="width:24px;height:24px;border-radius:50%;border:2px solid ${s.done?'var(--success)':s.active?'var(--accent)':'var(--border2)'};background:${s.done?'var(--success)':s.active?'var(--accent)':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            ${s.done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':s.active?'<div style="width:6px;height:6px;background:white;border-radius:50%"></div>':'<div style="width:6px;height:6px;background:var(--border2);border-radius:50%"></div>'}
+          </div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:${s.active?'700':'500'};color:${s.done||s.active?'var(--text)':'var(--text2)'}">${s.stop}</div>
+            <div style="font-size:11px;color:var(--text3)">${s.time}${s.pax?' · '+s.pax+' boarded':''}</div>
+          </div>
+          ${s.active?'<span class="badge info">Current</span>':''}
+        </div>`).join('')}
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card card-sm">
+        <div class="card-title" style="margin-bottom:14px">Trip Info</div>
+        ${[
+          {label:'Bus',val:'UNI-001'},
+          {label:'Driver',val:'Marcus Adams'},
+          {label:'Route',val:'Campus Loop North'},
+          {label:'Departure',val:'07:55 AM'},
+          {label:'Est. Arrival',val:'08:48 AM'},
+          {label:'Passengers',val:'39 / 48'},
+          {label:'Progress',val:'63%'},
+        ].map(f=>`
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:12px;color:var(--text2)">${f.label}</span>
+          <span style="font-size:12px;font-weight:600;color:var(--text)">${f.val}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+</div>`;
+
+pages.subscriptions = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div class="filters">
+      <button class="filter-chip active">All Students</button>
+      <button class="filter-chip">Active</button>
+      <button class="filter-chip">Pending</button>
+      <button class="filter-chip">Suspended</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm">Export</button>
+      <button class="btn btn-primary">+ Add Student</button>
+    </div>
+  </div>
+  <div class="grid grid-4" style="margin-bottom:16px">
+    ${[
+      {label:'Total Enrolled',val:'1,284'},
+      {label:'Active Plans',val:'1,201'},
+      {label:'Pending',val:'47'},
+      {label:'Suspended',val:'36'},
+    ].map(k=>`
+    <div class="card card-sm">
+      <div style="font-size:22px;font-weight:700;color:var(--text)">${k.val}</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">${k.label}</div>
+    </div>`).join('')}
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Email</th><th>Route</th><th>Plan</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${students.map(s=>`
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                ${avatar(s.name)}
+                <span class="td-main">${s.name}</span>
+              </div>
+            </td>
+            <td style="color:var(--text3)">${s.email}</td>
+            <td><span class="badge neutral">${s.route}</span></td>
+            <td>${s.plan}</td>
+            <td style="color:var(--text3)">${s.joined}</td>
+            <td>${statusBadge(s.status)}</td>
+            <td>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm">Edit</button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--danger);border-color:rgba(255,90,90,0.2)">Suspend</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>`;
+
+pages.incidents = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div class="filters">
+      <button class="filter-chip active">All</button>
+      <button class="filter-chip">Open</button>
+      <button class="filter-chip">Monitoring</button>
+      <button class="filter-chip">Resolved</button>
+    </div>
+    <button class="btn btn-primary">+ Report Incident</button>
+  </div>
+  <div class="grid grid-4" style="margin-bottom:16px">
+    ${[
+      {label:'Total Today',val:'5',color:'var(--text)'},
+      {label:'Open',val:'2',color:'var(--danger)'},
+      {label:'Monitoring',val:'1',color:'var(--warning)'},
+      {label:'Resolved',val:'2',color:'var(--success)'},
+    ].map(k=>`
+    <div class="card card-sm">
+      <div style="font-size:22px;font-weight:700;color:${k.color}">${k.val}</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">${k.label}</div>
+    </div>`).join('')}
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    ${incidents.map(i=>`
+    <div class="card" style="border-left:3px solid ${i.severity==='high'?'var(--danger)':i.severity==='medium'?'var(--warning)':'var(--info)'}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <span class="td-main" style="font-size:14px">${i.title}</span>
+            ${severityBadge(i.severity)}
+            ${statusBadge(i.status)}
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px">${i.desc}</div>
+          <div style="display:flex;gap:16px;font-size:11px;color:var(--text3)">
+            <span>${busIcon(14,'small')} ${i.bus}</span>
+            <span>🛣️ ${i.route}</span>
+            <span>⏰ ${i.time}</span>
+            <span>📋 ${i.type}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn btn-ghost btn-sm">Details</button>
+          ${i.status!=='resolved'?`<button class="btn btn-primary btn-sm">Resolve</button>`:''}
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>
+</div>`;
+
+pages.users = ()=>`
+<div class="page">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div class="filters">
+      <button class="filter-chip active">All Users</button>
+      <button class="filter-chip">Administrators</button>
+      <button class="filter-chip">Drivers</button>
+      <button class="filter-chip">Supervisors</button>
+    </div>
+    <button class="btn btn-primary">+ Add User</button>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${users.map(u=>`
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                ${avatar(u.name)}
+                <div>
+                  <div class="td-main">${u.name}</div>
+                  <div style="font-size:10px;color:var(--text3)">${u.id}</div>
+                </div>
+              </div>
+            </td>
+            <td style="color:var(--text3)">${u.email}</td>
+            <td><span class="badge neutral">${u.role}</span></td>
+            <td style="color:var(--text3)">${u.lastLogin}</td>
+            <td>${statusBadge(u.status)}</td>
+            <td>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm">Edit</button>
+                <button class="btn btn-ghost btn-sm">Permissions</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>`;
+
+pages.analytics = ()=>`
+<div class="page analytics-v2">
+  <section class="analytics-command">
+    <div class="av2-head">
+      <div class="av2-title-wrap">
+        <div class="av2-icon"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+        <div>
+          <div class="av2-eyebrow">Operations analytics</div>
+          <div class="av2-title">Network performance center</div>
+          <div class="av2-sub">Vue logique du réseau : volumes, ponctualité, occupation, routes les plus utilisées et zones à surveiller.</div>
+        </div>
+      </div>
+      <div class="av2-actions">
+        <div class="av2-pill live">Network stable</div>
+        <div class="av2-pill">14 May 2026</div>
+        <div class="av2-pill">May report</div>
+      </div>
+    </div>
+
+    <div class="av2-scoreboard">
+      ${[
+        {label:'Weekly trips',val:'84',foot:'6.2% more than last week',trend:'↑ 6.2%',c:'#4a9eff',glow:'rgba(74,158,255,.20)',cls:'good',icon:'M4 7h16M4 12h16M4 17h16M8 7l-3 5 3 5'},
+        {label:'Passengers',val:'6,142',foot:'Average 439 passengers/day',trend:'↑ 4.8%',c:'#55d85f',glow:'rgba(85,216,95,.18)',cls:'good',icon:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87'},
+        {label:'Avg occupancy',val:'76%',foot:'Comfort zone: below 85%',trend:'↑ 2.1%',c:'#ff3b3b',glow:'rgba(255,43,43,.20)',cls:'warn',icon:'M4 19V9M10 19V5M16 19v-7M22 19H2'},
+        {label:'On-time rate',val:'91.4%',foot:'Slight decline vs previous week',trend:'↓ 0.6%',c:'#f6a12a',glow:'rgba(246,161,42,.18)',cls:'warn',icon:'M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'},
+      ].map(k=>`
+      <article class="av2-kpi ${k.cls}" style="--c:${k.c};--glow:${k.glow}">
+        <div class="av2-kpi-top"><div class="av2-kpi-label">${k.label}</div><div class="av2-kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${k.icon}"/></svg></div></div>
+        <div class="av2-kpi-main"><div class="av2-kpi-value">${k.val}</div><div class="av2-kpi-trend">${k.trend}</div></div>
+        <div class="av2-kpi-foot">${k.foot}</div>
+      </article>`).join('')}
+    </div>
+  </section>
+
+  <section class="av2-main">
+    <div class="av2-panel">
+      <div class="av2-panel-head">
+        <div><div class="av2-panel-title">Daily passenger volume</div><div class="av2-panel-sub">May 2026 · first 14 days · today highlighted</div></div>
+        <div class="av2-segment"><button class="active">Daily</button><button>Weekly</button><button>Monthly</button></div>
+      </div>
+      <div class="av2-chart">
+        <div class="av2-chart-note"><div class="av2-note"><b>Peak</b> 512</div><div class="av2-note"><b>Avg</b> 439/day</div></div>
+        <div class="av2-yaxis"><span>600</span><span>450</span><span>300</span><span>150</span><span>0</span></div>
+        <div class="av2-chart-grid"><i></i><i></i><i></i><i></i></div>
+        <div class="av2-bars">
+          ${[386,442,358,481,467,512,420,439,488,461,397,506,472,456].map((v,i)=>`
+          <div class="av2-bar ${i===13?'today':''}" style="--h:${Math.round(v/600*100)}%;--i:${i}"><span></span><label>${String(i+1).padStart(2,'0')}</label></div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="av2-panel">
+      <div class="av2-panel-head">
+        <div><div class="av2-panel-title">Route popularity</div><div class="av2-panel-sub">Trié par volume réel estimé, pas seulement par ordre de route</div></div>
+      </div>
+      <div class="av2-route-body">
+        ${[
+          {name:'Campus Loop North',meta:'8 stops · 4.2km · 3 buses',pax:504,w:100,state:'Stable',type:'ok'},
+          {name:'Engineering–Medical',meta:'12 stops · 7.8km · 4 buses',pax:456,w:90,state:'Busy',type:'warn'},
+          {name:'Sports Complex Express',meta:'6 stops · 5.5km · 2 buses',pax:336,w:67,state:'Stable',type:'ok'},
+          {name:'Library Shuttle',meta:'4 stops · 2.3km · 1 bus',pax:264,w:52,state:'Stable',type:'ok'},
+          {name:'Dorms–Main Gate',meta:'5 stops · 3.1km · 2 buses',pax:180,w:36,state:'Low demand',type:'warn'},
+        ].map((r,i)=>`
+        <div class="av2-route">
+          <div class="av2-rank">${i+1}</div>
+          <div><div class="av2-route-name">${r.name}</div><div class="av2-route-meta">${r.meta}</div><div class="av2-route-status ${r.type==='warn'?'warn':''}">${r.state}</div></div>
+          <div class="av2-route-value">${r.pax}<small>pax/day</small></div>
+          <div class="av2-route-track"><span style="--w:${r.w}%"></span></div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </section>
+
+  <section class="av2-bottom">
+    <div class="av2-mini">
+      <div class="av2-mini-title">Incident logic <span>Open + monitoring</span></div>
+      ${[
+        {t:'Delays',v:42,c:'#f6a12a'},{t:'Mechanical',v:35,c:'#ff3b3b'},{t:'Overcrowding',v:18,c:'#4a9eff'},{t:'Other',v:5,c:'#8b8b94'}
+      ].map(i=>`<div class="av2-split-row"><div class="av2-name">${i.t}</div><div class="av2-line"><span style="--w:${i.v}%;--c:${i.c}"></span></div><div class="av2-pct">${i.v}%</div></div>`).join('')}
+      <div class="av2-mini-footer"><span>Main risk</span><b>Delays</b></div>
+    </div>
+
+    <div class="av2-mini">
+      <div class="av2-mini-title">Peak hours <span>Demand pressure</span></div>
+      <div class="av2-peak">
+        ${[{h:'7AM',v:90},{h:'8AM',v:100},{h:'9AM',v:65},{h:'10AM',v:40},{h:'12PM',v:75},{h:'2PM',v:50},{h:'4PM',v:88},{h:'6PM',v:60}].map(h=>`
+        <div class="av2-peak-col ${h.v>=88?'hot':''}" style="--h:${h.v}%"><span></span><label>${h.h}</label></div>`).join('')}
+      </div>
+      <div class="av2-mini-footer"><span>Next action</span><b>Add bus at 8AM</b></div>
+    </div>
+
+    <div class="av2-mini">
+      <div class="av2-mini-title">Fleet utilization <span>Top 6 buses</span></div>
+      ${buses.slice(0,6).map(b=>{
+        const val=b.status==='maintenance'?100:b.status==='idle'?8:b.occupancy;
+        const col=b.status==='maintenance'?'#f6a12a':b.status==='idle'?'#55d85f':'#ff3b3b';
+        const state=b.status==='maintenance'?'Shop':b.status==='idle'?'Idle':b.occupancy+'%';
+        return `<div class="av2-fleet-row"><div class="av2-name">${b.id.replace('BUS-','BUS ')}</div><div class="av2-line"><span style="--w:${val}%;--c:${col}"></span></div><div class="av2-fleet-state">${state}</div></div>`;
+      }).join('')}
+      <div class="av2-mini-footer"><span>Maintenance</span><b>2 buses</b></div>
+    </div>
+  </section>
+</div>`;
+
+
+// ─── PREMIUM ANIMATION HELPERS ──────────────────────────────────────
+function enhanceMotion(){
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce) return;
+
+  document.querySelectorAll('.nav-section,.nav-item').forEach((el,i)=>el.style.setProperty('--i',i));
+  document.querySelectorAll('.card,.kpi-card,.map-section').forEach((el,i)=>el.style.setProperty('--stagger',i));
+  document.querySelectorAll('tbody tr').forEach((el,i)=>el.style.setProperty('--row',i));
+  document.querySelectorAll('.alert,.trip-item').forEach((el,i)=>el.style.setProperty('--stagger',i));
+  document.querySelectorAll('.chart-bar,.spark-b').forEach((el,i)=>el.style.setProperty('--stagger',i));
+
+  document.querySelectorAll('.progress-fill').forEach((el,i)=>{
+    const width = el.style.width || getComputedStyle(el).width;
+    if(width && width.includes('%')) el.style.setProperty('--target-width', width);
+    el.style.setProperty('--stagger', i);
+  });
+
+  document.querySelectorAll('.kpi-card').forEach(card=>{
+    card.addEventListener('pointermove', e=>{
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width - .5) * 6;
+      const y = ((e.clientY - rect.top) / rect.height - .5) * -6;
+      card.style.transform = `translateY(-3px) rotateX(${y}deg) rotateY(${x}deg)`;
+    });
+    card.addEventListener('pointerleave', ()=>{card.style.transform=''});
+  });
+}
+
+
+
+// ─── WOW UI MICRO-INTERACTIONS — safe front-end only layer ─────────
+(function initWowUiLayer(){
+  const cursor = document.createElement('div');
+  cursor.className = 'wow-cursor';
+  document.body.appendChild(cursor);
+  window.addEventListener('pointermove', (e)=>{
+    cursor.classList.add('active');
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  }, {passive:true});
+
+  const oldEnhance = window.enhanceMotion;
+  window.enhanceMotion = function(){
+    if(typeof oldEnhance === 'function') oldEnhance();
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce) return;
+    document.querySelectorAll('.trango-card,.card,.kpi-card,.final-trip-row,.notif-item,tbody tr').forEach((el,i)=>{
+      el.style.setProperty('--stagger', i);
+    });
+    document.querySelectorAll('.trango-card,.card,.kpi-card').forEach(card=>{
+      card.onpointermove = (e)=>{
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--mx', `${x*100}%`);
+        card.style.setProperty('--my', `${y*100}%`);
+        const rx = (y - .5) * -3.5;
+        const ry = (x - .5) * 3.5;
+        card.style.transform = `translateY(-5px) scale(1.006) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      };
+      card.onpointerleave = ()=>{ card.style.transform=''; };
+    });
+  };
+})();
+
+
+
+// ─── ULTRA MODERN DASHBOARD OVERRIDE — UI only, data/backend kept intact ───
+pages.dashboard = ()=>`
+<div class="page nova-dashboard">
+  <section class="nova-hero">
+    <div class="nova-hero-content">
+      <div>
+        <div class="nova-eyebrow">Live operations center</div>
+        <h1 class="nova-title"><span>Transport command</span><br>built for real-time decisions.</h1>
+        <p class="nova-subtitle">Interface plus premium, plus claire et plus moderne : carte live, KPI essentiels, état de flotte, incidents prioritaires et prochains départs dans une disposition clean et très visuelle.</p>
+        <div class="nova-hero-actions">
+          <button class="nova-action primary">Ouvrir le dispatch</button>
+          <button class="nova-action">Exporter le rapport</button>
+          <button class="nova-action">Mode plein écran</button>
+        </div>
+      </div>
+      <div class="nova-kpis">
+        <div class="nova-kpi" style="--kglow:rgba(53,226,169,.18)"><div class="nova-kpi-label">Bus actifs</div><div class="nova-kpi-value">8<small>/32</small></div><div class="nova-kpi-trend good">↗ +12% aujourd’hui</div></div>
+        <div class="nova-kpi" style="--kglow:rgba(90,167,255,.18)"><div class="nova-kpi-label">Trajets</div><div class="nova-kpi-value">72<small>%</small></div><div class="nova-kpi-trend">428 planifiés</div></div>
+        <div class="nova-kpi" style="--kglow:rgba(255,190,85,.18)"><div class="nova-kpi-label">Occupation</div><div class="nova-kpi-value">84<small>%</small></div><div class="nova-kpi-trend good">Flux optimal</div></div>
+        <div class="nova-kpi" style="--kglow:rgba(255,77,94,.18)"><div class="nova-kpi-label">Incidents</div><div class="nova-kpi-value">2</div><div class="nova-kpi-trend">À résoudre</div></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="nova-main">
+    <section class="trango-card nova-map-card">${renderMap()}</section>
+
+    <section class="trango-card nova-panel">
+      <div class="nova-section-head"><div class="nova-section-title">État opérationnel</div><div class="nova-link">Aujourd’hui · 14 May</div></div>
+      <div class="nova-status-grid">
+        <div class="nova-status"><div class="nova-status-top"><div class="nova-status-icon" style="color:var(--success)">${busIcon(22,'large')}</div><div class="nova-status-num" style="color:var(--success)">8</div></div><div class="nova-status-name">Bus en service</div><div class="nova-status-desc">Flotte active sur le réseau</div></div>
+        <div class="nova-status"><div class="nova-status-top"><div class="nova-status-icon" style="color:var(--warning)">🔧</div><div class="nova-status-num" style="color:var(--warning)">1</div></div><div class="nova-status-name">Maintenance</div><div class="nova-status-desc">Intervention planifiée</div></div>
+        <div class="nova-status"><div class="nova-status-top"><div class="nova-status-icon" style="color:var(--danger)">⚠</div><div class="nova-status-num" style="color:var(--danger)">2</div></div><div class="nova-status-name">Incidents</div><div class="nova-status-desc">Priorité haute à suivre</div></div>
+      </div>
+    </section>
+
+    <section class="trango-card nova-panel">
+      <div class="nova-section-head"><div class="nova-section-title">Prochains départs</div><button class="nova-action">Voir tout</button></div>
+      <div class="nova-flow-list">
+        ${[
+          ['USTHB','Bab Ezzouar','Ligne 01','07:30','Dans 12 min',82,'green'],
+          ['USTHB','El Harrach','Ligne 02','07:45','Dans 27 min',57,'green'],
+          ['USTHB','Bouzaréah','Ligne 03','08:00','Dans 42 min',46,'green'],
+          ['USTHB','Blida','Ligne 04','08:15','Dans 57 min',39,'orange'],
+          ['USTHB','Tipaza','Ligne 05','08:30','Dans 1h 12 min',34,'blue']
+        ].map(t=>`<div class="nova-flow"><div class="nova-flow-icon">${busIcon(20,'large')}</div><div><div class="nova-flow-route">${t[0]} → ${t[1]}</div><div class="nova-flow-meta">${t[2]} · ${t[3]} · 03-06-2025</div><div class="nova-progress"><i style="--w:${t[5]}%"></i></div></div><div class="nova-flow-eta">${t[4]}<span>${t[5]}% rempli</span></div></div>`).join('')}
+      </div>
+    </section>
+
+    <section class="trango-card nova-panel nova-table-wrap">
+      <div class="nova-section-head"><div class="nova-section-title">Attention requise</div><div class="nova-link">13 éléments</div></div>
+      <table class="nova-table"><thead><tr><th>Élément</th><th>Type</th><th>Statut</th><th>Priorité</th><th>Assigné</th><th>Update</th></tr></thead><tbody>
+        <tr><td>1234 16 75</td><td>Bus</td><td><span class="nova-chip green">En service</span></td><td><span class="nova-chip blue">Normale</span></td><td>-</td><td>5 min</td></tr>
+        <tr><td>Retard ligne 02</td><td>Incident</td><td><span class="nova-chip red">Ouvert</span></td><td><span class="nova-chip red">Haute</span></td><td>S. Leon</td><td>12 min</td></tr>
+        <tr><td>5678 19 16</td><td>Bus</td><td><span class="nova-chip orange">Maintenance</span></td><td><span class="nova-chip orange">Moyenne</span></td><td>P. Ras</td><td>1 h</td></tr>
+        <tr><td>Étudiant #12345</td><td>Abonnement</td><td><span class="nova-chip blue">Expiré</span></td><td><span class="nova-chip blue">Basse</span></td><td>-</td><td>2 h</td></tr>
+      </tbody></table>
+    </section>
+  </main>
+
+  <aside class="nova-side">
+    <section class="trango-card nova-panel network-wow-card">
+      <div class="network-wow-bg"></div>
+      <div class="network-wow-head">
+        <div class="network-wow-title-wrap">
+          <div class="network-pulse-icon">
+            <svg viewBox="0 0 44 44" fill="none">
+              <path d="M8 23h6l3-9 6 19 4-12h9" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="network-wow-title">Live network score</div>
+            <div class="network-wow-sub">Vue en temps réel de la performance du réseau</div>
+          </div>
+        </div>
+        <div class="network-status-pill"><span></span>Stable</div>
+      </div>
+
+      <div class="network-wow-kpis">
+        <div class="network-kpi-card green">
+          <div class="network-kpi-icon">
+            <svg viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="12" stroke="currentColor" stroke-width="2.2" opacity=".45"/>
+              <path d="M11 19.2l4.2 4.1L26 12.7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M18 6v4M18 26v4M6 18h4M26 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
+            </svg>
+          </div>
+          <div class="network-kpi-content">
+            <div class="network-kpi-value">96%</div>
+            <div class="network-kpi-label">Ponctualité</div>
+          </div>
+          <div class="network-trend up">↗ +2%</div>
+          <div class="network-kpi-foot">vs 24h précédentes</div>
+        </div>
+
+        <div class="network-kpi-card blue">
+          <div class="network-kpi-icon">
+            <svg viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="13" stroke="currentColor" stroke-width="2.2" opacity=".55"/>
+              <path d="M18 10v9l6 3.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="network-kpi-content">
+            <div class="network-kpi-value">12m</div>
+            <div class="network-kpi-label">Retard moyen</div>
+          </div>
+          <div class="network-trend down">↘ -1m</div>
+          <div class="network-kpi-foot">vs 24h précédentes</div>
+        </div>
+      </div>
+
+      <div class="network-chart-card">
+        <div class="network-chart-head">
+          <div class="network-chart-title"><span></span>Évolution sur 24h</div>
+          <div class="network-legend">
+            <div><i class="today"></i>Aujourd’hui</div>
+            <div><i class="yesterday"></i>Hier</div>
+          </div>
+        </div>
+        <svg class="network-chart" viewBox="0 0 640 190" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="networkFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(53,226,169,.35)"/>
+              <stop offset="52%" stop-color="rgba(53,226,169,.09)"/>
+              <stop offset="100%" stop-color="rgba(53,226,169,0)"/>
+            </linearGradient>
+            <filter id="softGlow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <g class="network-grid">
+            <path d="M24 42H608M24 86H608M24 130H608"/>
+            <path d="M72 24V150M166 24V150M260 24V150M354 24V150M448 24V150M542 24V150"/>
+          </g>
+          <path class="network-area" d="M24 118 C72 86 128 106 176 101 C242 92 270 42 342 47 C415 52 445 115 512 116 C560 117 574 94 608 71 L608 150 L24 150 Z"/>
+          <path class="network-line yesterday" d="M24 136 C88 112 154 133 220 122 C286 110 333 90 406 105 C474 118 539 130 608 116"/>
+          <path class="network-line today" d="M24 118 C72 86 128 106 176 101 C242 92 270 42 342 47 C415 52 445 115 512 116 C560 117 574 94 608 71"/>
+          <g class="network-focus">
+            <path d="M574 31V150"/>
+            <circle cx="574" cy="94" r="26"/>
+            <circle cx="574" cy="94" r="11"/>
+            <circle cx="574" cy="94" r="4"/>
+          </g>
+          <g class="network-axis">
+            <text x="24" y="178">00:00</text><text x="118" y="178">04:00</text><text x="212" y="178">08:00</text><text x="306" y="178">12:00</text><text x="400" y="178">16:00</text><text x="494" y="178">20:00</text><text x="588" y="178">24:00</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="trango-card nova-panel">
+      <div class="nova-section-head"><div class="nova-section-title">Alertes prioritaires</div><div class="glow-badge">3</div></div>
+      <div class="nova-alert"><div class="nova-alert-icon green">${busIcon(20,'large')}</div><div><div class="nova-alert-title">Nouveau bus ajouté</div><div class="nova-alert-desc">Bus 9876 16 75 intégré au parc</div></div><div class="nova-alert-time">5 min</div></div>
+      <div class="nova-alert"><div class="nova-alert-icon red">⚠</div><div><div class="nova-alert-title">Incident ligne 04</div><div class="nova-alert-desc">Retard important signalé</div></div><div class="nova-alert-time">12 min</div></div>
+      <div class="nova-alert"><div class="nova-alert-icon orange">🔧</div><div><div class="nova-alert-title">Maintenance demain</div><div class="nova-alert-desc">Bus 1234 16 75</div></div><div class="nova-alert-time">1 h</div></div>
+      <button class="full-btn clean">Ouvrir le centre d’alertes →</button>
+    </section>
+
+    <section class="trango-card nova-panel">
+      <div class="nova-section-head"><div class="nova-section-title">Distribution flotte</div><div class="nova-link">Live</div></div>
+      <div class="nova-status" style="margin-bottom:10px"><div class="nova-status-top"><div><div class="nova-status-name">Alger Est</div><div class="nova-status-desc">Bab Ezzouar · Boumerdès</div></div><div class="nova-status-num" style="color:var(--success)">42%</div></div><div class="nova-progress"><i style="--w:42%"></i></div></div>
+      <div class="nova-status" style="margin-bottom:10px"><div class="nova-status-top"><div><div class="nova-status-name">Alger Centre</div><div class="nova-status-desc">Centre · El Harrach</div></div><div class="nova-status-num" style="color:var(--info)">35%</div></div><div class="nova-progress"><i style="--w:35%;background:linear-gradient(90deg,var(--info),#9fcaff)"></i></div></div>
+      <div class="nova-status"><div class="nova-status-top"><div><div class="nova-status-name">Alger Sud</div><div class="nova-status-desc">Blida · Ouled Yaïch</div></div><div class="nova-status-num" style="color:var(--warning)">23%</div></div><div class="nova-progress"><i style="--w:23%;background:linear-gradient(90deg,var(--warning),#ffe1a6)"></i></div></div>
+    </section>
+  </aside>
+</div>`;
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────
+const pageMeta={
+  dashboard:{title:'Dashboard',bread:'Overview · Live status'},
+  vehicles:{title:'Vehicles',bread:'Fleet Management · All Buses'},
+  vehicleDetail:{title:'Vehicle Detail',bread:'Fleet Management · BUS-001'},
+  routes:{title:'Routes',bread:'Route Management · All Routes'},
+  schedule:{title:'Schedule',bread:'Scheduling · May 2026'},
+  trips:{title:'Trips',bread:'Trip Tracking · Today'},
+  tripDetail:{title:'Trip Detail',bread:'Trip Tracking · TRP-2841'},
+  subscriptions:{title:'Student Subscriptions',bread:'Management · All Students'},
+  incidents:{title:'Incidents',bread:'Incident Management · Today'},
+  users:{title:'Users',bread:'User Management · All Users'},
+  analytics:{title:'Analytics',bread:'Insights · May 2026'},
+};
+
+function showPage(name){
+  // update nav
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.remove('active');
+    if(el.getAttribute('onclick')===`showPage('${name}')`||
+       (name==='vehicleDetail'&&el.getAttribute('onclick')==="showPage('vehicles')")||
+       (name==='tripDetail'&&el.getAttribute('onclick')==="showPage('trips')")){
+      el.classList.add('active');
+    }
+  });
+  const meta=pageMeta[name]||{title:name,bread:''};
+  document.getElementById('page-title').textContent=meta.title;
+  document.getElementById('page-bread').textContent=meta.bread;
+  const content=document.getElementById('content-area');
+  content.innerHTML=(pages[name]?pages[name]():`<div class="page"><div class="card"><p style="color:var(--text2)">Page coming soon.</p></div></div>`);
+  content.scrollTop=0;
+  requestAnimationFrame(enhanceMotion);
+}
+
+// Boot
+showPage('dashboard');
+</script>
+</body>
+</html>;
